@@ -98,7 +98,7 @@ curl -s http://$(tailscale ip -4 bgp-lab-web)
 
 From your laptop, MagicDNS resolves the short name: `curl -s http://bgp-lab-web`.
 
-The response's `RemoteAddr` is an address from 10.244.0.0/16, not the cpe's 100.x.y.z: the ingress proxy forwards to the ClusterIP from its own pod address. Like the public LB in [part 7](07-load-balancers-hybrid.md), the proxy ends the client's path, and the app only sees the proxy. Run the `curl` a few times: `Hostname` alternates between the two pods, because the ClusterIP balances behind the proxy.
+The response's `RemoteAddr` is the proxy pod's address, not the cpe's 100.x.y.z. The proxy rewrites both ends: the destination to the ClusterIP, and the source to its own pod address. [Part 10](10-tailscale-k8s-without-operator.md) shows the rules that do it. Like the public LB in [part 7](07-load-balancers-hybrid.md), the app never sees the real client. Run the `curl` a few times: `Hostname` alternates between the two pods, because the ClusterIP balances behind the proxy.
 
 The Service gets no public address. Without Tailscale, the cpe couldn't reach a cluster on your laptop at all: there's no inbound path to Docker on a home network.
 
@@ -176,14 +176,22 @@ Clean up: `sudo tailscale set --accept-routes=false` on the cpe, then `kubectl d
 
 ## Tear down
 
-Delete the Tailscale objects before the cluster, so the operator can remove their devices from the tailnet. Destroying the cluster first leaves them on *Machines*.
+1. Delete the Tailscale objects first, so the operator can remove their devices (`bgp-lab-web`, `egress-0`, `bgp-lab-k8s-routes`) from the tailnet. Destroying the cluster first leaves them on *Machines*.
 
-```bash
-kubectl delete -f manifests/operator/ --ignore-not-found
-terraform destroy
-```
+   ```bash
+   kubectl delete -f manifests/operator/ --ignore-not-found
+   ```
 
-If `bgp-lab-k8s-operator` is still on *Machines* afterwards, delete it there. `kind get clusters` should no longer list `bgp-lab`. If you've lost the Terraform state, `kind delete cluster --name bgp-lab` removes the cluster without it.
+2. Destroy the cluster, and check that it's gone:
+
+   ```bash
+   terraform destroy
+   kind get clusters                # bgp-lab is no longer listed
+   ```
+
+   If you've lost the Terraform state, `kind delete cluster --name bgp-lab` removes the cluster without it.
+
+3. Delete the operator's device by hand. It always stays behind: nothing logs it out, and as a tagged device its key never expires. On *Machines*, open the `…` menu of `bgp-lab-k8s-operator` (now offline) and choose *Remove*. If you skip this, the next `apply` can't reuse the name, and the new operator joins as `bgp-lab-k8s-operator-1`.
 
 ## Azure and AWS equivalents
 
