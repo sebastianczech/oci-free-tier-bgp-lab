@@ -1,0 +1,43 @@
+# Exercise 4: a subnet router pod for the pod and Service networks (pod_subnet, service_subnet).
+apiVersion: v1
+kind: Pod
+metadata:
+  name: subnet-router
+  namespace: manual
+spec:
+  serviceAccountName: tailscale
+  initContainers:
+    - name: sysctler
+      image: tailscale/tailscale:v1.104.7
+      securityContext:
+        privileged: true
+      command: ["/bin/sh", "-c", "sysctl -w net.ipv4.ip_forward=1"]
+  containers:
+    - name: tailscale
+      image: tailscale/tailscale:v1.104.7
+      env:
+        - name: TS_HOSTNAME
+          value: bgp-lab-subnet-router
+        - name: TS_KUBE_SECRET
+          value: ts-subnet-router
+        - name: TS_USERSPACE
+          value: "false"
+        - name: TS_DEBUG_FIREWALL_MODE
+          value: auto # iptables or nftables, whichever the node uses
+        - name: TS_ROUTES
+          value: "10.244.0.0/16,10.96.0.0/16"
+        - name: TS_AUTHKEY
+          valueFrom:
+            secretKeyRef:
+              name: tailscale-auth
+              key: TS_AUTHKEY
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_UID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.uid
+      securityContext:
+        privileged: true

@@ -1,0 +1,78 @@
+# Exercise 3: a proxy pod. It joins the tailnet and DNATs everything sent to its tailnet IP to
+# one cluster IP (TS_DEST_IP): here the web Service, which has a fixed ClusterIP for that reason.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  namespace: manual
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.11.0
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  namespace: manual
+spec:
+  clusterIP: 10.96.0.80 # fixed so TS_DEST_IP can name it; in the first /24 of service_subnet, which automatic assignment only uses when the rest is full
+  selector:
+    app: web
+  ports:
+    - port: 80
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: proxy
+  namespace: manual
+spec:
+  serviceAccountName: tailscale
+  initContainers:
+    # Forwarding is off in a new pod's network namespace, and kubelet doesn't allow the sysctl.
+    - name: sysctler
+      image: tailscale/tailscale:v1.104.7
+      securityContext:
+        privileged: true
+      command: ["/bin/sh", "-c", "sysctl -w net.ipv4.ip_forward=1"]
+  containers:
+    - name: tailscale
+      image: tailscale/tailscale:v1.104.7
+      env:
+        - name: TS_HOSTNAME
+          value: bgp-lab-proxy
+        - name: TS_KUBE_SECRET
+          value: ts-proxy
+        - name: TS_USERSPACE
+          value: "false"
+        - name: TS_DEBUG_FIREWALL_MODE
+          value: auto # iptables or nftables, whichever the node uses
+        - name: TS_DEST_IP
+          value: "10.96.0.80"
+        - name: TS_AUTH_ONCE
+          value: "true"
+        - name: TS_AUTHKEY
+          valueFrom:
+            secretKeyRef:
+              name: tailscale-auth
+              key: TS_AUTHKEY
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_UID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.uid
+      securityContext:
+        privileged: true

@@ -453,7 +453,30 @@ def tailscale_k8s_operator():
     return d
 
 
-DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator]
+def tailscale_k8s_manual():
+    """Article 10: four ways into the cluster without the operator, all reached from the cpe."""
+    d = Diagram("tailscale-k8s-manual")
+    d.title(40, 0, "Tailscale in Kubernetes, by hand", "sidecar · userspace · proxy · subnet router")
+    d.region(40, 90, 760, 560, "Your machine · kind · namespace manual")
+    side = d.icon("container", 420, 170, "sidecar\nwhoami + tailscale0", h=48, width=220)
+    user = d.icon("container", 420, 290, "userspace\nwhoami + netstack", h=48, width=220)
+    proxy = d.icon("container", 420, 410, "proxy", h=48)
+    web = d.icon("container", 150, 410, "web pods", h=48)
+    subnet = d.icon("container", 420, 540, "subnet-router", h=48)
+    pods = d.icon("container", 150, 540, "any pod", h=48)
+    d.region(900, 90, 300, 560, "Simulated on-prem")
+    cpe = d.icon("cpe", 1050, 360, "cpe", h=64)
+
+    for n in (side, user, proxy, subnet):
+        d.arrow([cpe.l, n.r], INBOUND, width=2)
+    d.arrow([proxy.l, web.r], INBOUND, width=2, label="DNAT")
+    d.arrow([subnet.l, pods.r], INBOUND, width=2, label="route")
+    d.note(820, 250, "WireGuard", color=NOTE, size=15)
+    d.legend(40, 690, [(INBOUND, "cpe → cluster over the tailnet", False)])
+    return d
+
+
+DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual]
 
 if __name__ == "__main__":
     wanted = set(sys.argv[1:])

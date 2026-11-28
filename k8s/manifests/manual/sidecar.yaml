@@ -1,0 +1,40 @@
+# Exercise 1: Tailscale as a sidecar. The pod itself joins the tailnet: both containers share
+# one network namespace, so tailscale0 is the app's interface too.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: sidecar
+  namespace: manual
+spec:
+  serviceAccountName: tailscale
+  containers:
+    - name: whoami
+      image: traefik/whoami:v1.11.0
+    - name: tailscale
+      image: tailscale/tailscale:v1.104.7
+      env:
+        - name: TS_HOSTNAME
+          value: bgp-lab-sidecar
+        - name: TS_KUBE_SECRET
+          value: ts-sidecar
+        - name: TS_USERSPACE
+          value: "false" # kernel mode: a real tailscale0 interface, needs privileges
+        - name: TS_DEBUG_FIREWALL_MODE
+          value: auto # iptables or nftables, whichever the node uses
+        - name: TS_EXTRA_ARGS
+          value: "--accept-routes" # use the cpe's subnet routes to reach the hub
+        - name: TS_AUTHKEY
+          valueFrom:
+            secretKeyRef:
+              name: tailscale-auth
+              key: TS_AUTHKEY
+        - name: POD_NAME
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.name
+        - name: POD_UID
+          valueFrom:
+            fieldRef:
+              fieldPath: metadata.uid
+      securityContext:
+        privileged: true

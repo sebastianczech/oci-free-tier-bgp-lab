@@ -1,0 +1,44 @@
+# Article 10: Tailscale in Kubernetes without the operator. Based on Tailscale's docs/k8s examples.
+# Everything lives in its own namespace, apart from the operator's objects from article 9.
+# The auth key Secret (tailscale-auth) is created by hand, so the key never lands in a file.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: manual
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: tailscale
+  namespace: manual
+---
+# Each pod keeps its tailscaled state (node key, tailnet identity) in its own Secret.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: tailscale
+  namespace: manual
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"] # create can't be limited to resource names
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames: ["ts-sidecar", "ts-userspace", "ts-proxy", "ts-subnet-router"]
+    verbs: ["get", "update", "patch"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["get", "create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: tailscale
+  namespace: manual
+subjects:
+  - kind: ServiceAccount
+    name: tailscale
+roleRef:
+  kind: Role
+  name: tailscale
+  apiGroup: rbac.authorization.k8s.io
