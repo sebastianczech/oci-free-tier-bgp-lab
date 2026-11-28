@@ -4,7 +4,9 @@ This file guides Claude Code when it works in this repository.
 
 ## Purpose
 
-This is a personal learning lab: a single Terraform root module that builds a BGP and hybrid-networking lab on Oracle Cloud, using only **Always Free** resources. The README's Azure and AWS mapping tables give the equivalents in those clouds.
+This is a personal learning lab: a Terraform root module that builds a BGP and hybrid-networking lab on Oracle Cloud, using only **Always Free** resources. The README's Azure and AWS mapping tables give the equivalents in those clouds.
+
+`k8s/` is a second, separate root module (own state) for article 9: a local kind cluster with a control-plane and a worker node, plus the Tailscale operator via Helm. It creates no OCI resources. It uses `tehcyx/kind`, because `unicell/kind` has no darwin_arm64 build. The same rule applies: no `plan/apply/destroy` there either. Read-only `kubectl` against the lab's kind cluster (context `kind-bgp-lab`) is allowed: `get`, `describe`, `logs`, and `exec` for inspection commands only. Nothing that changes the cluster (`apply`, `delete`, `patch`, `edit`, `scale`, `rollout`, restarting pods) and nothing that changes `~/.kube/config`.
 
 ## Rules
 
