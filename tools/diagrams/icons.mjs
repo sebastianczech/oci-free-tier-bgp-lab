@@ -35,6 +35,24 @@ const ICONS = {
   vpn: "image:Physical - Special Connectors - Site-to-site-VPN - Vertical",
 };
 
+// Logos that aren't in the OCI toolkit, downloaded from the vendor's own site (not committed either).
+const EXTERNAL = {
+  tailscale: "https://tailscale.com/favicon.svg",
+};
+fs.mkdirSync(OUT, { recursive: true });
+for (const [slug, url] of Object.entries(EXTERNAL)) {
+  const file = path.join(OUT, `${slug}.svg`);
+  if (fs.existsSync(file)) continue;
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  let svg = await res.text();
+  if (!/<svg[^>]*\swidth=/.test(svg)) {
+    const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/);
+    svg = svg.replace(/<svg/, `<svg width="${w}" height="${h}"`);
+  }
+  fs.writeFileSync(file, svg);
+}
+
 if (fs.existsSync(OUT) && Object.keys(ICONS).every((s) => fs.existsSync(path.join(OUT, `${s}.svg`)))) {
   console.log("icons cached in", OUT);
   process.exit(0);

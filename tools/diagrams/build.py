@@ -408,7 +408,8 @@ def tailscale():
     r1 = d.icon("vm", 1370, 300, "router-1", h=60)
 
     d.arrow([you.r, cpe.l], ONPREM, width=3)
-    d.note(170, 240, "WireGuard", color=ONPREM, size=15)
+    d.icon("tailscale", 215, 230, "tailnet", h=36, color=ONPREM, width=90)
+    d.note(170, 315, "WireGuard", color=ONPREM, size=15)
     d.arrow([cpe.r, drg.l], ONPREM, width=3)
     d.note(610, 240, "IPSec", color=ONPREM, size=15)
     d.arrow([drg.r, nlb.l], ONPREM, width=3)
@@ -444,6 +445,7 @@ def tailscale_k8s_operator():
     d.arrow([nlb.r, r1.l], OUTBOUND, width=3)
     d.arrow([cpe.at("l", 14), wproxy.r], INBOUND, width=3)
     d.arrow([wproxy.l, web.r], INBOUND, width=3)
+    d.icon("tailscale", 590, 175, "tailnet", h=36, width=90)
     d.note(548, 250, "WireGuard", color=NOTE, size=15)
     d.note(940, 322, "IPSec", color=NOTE, size=15)
 
@@ -471,7 +473,8 @@ def tailscale_k8s_manual():
         d.arrow([cpe.l, n.r], INBOUND, width=2)
     d.arrow([proxy.l, web.r], INBOUND, width=2, label="DNAT")
     d.arrow([subnet.l, pods.r], INBOUND, width=2, label="route")
-    d.note(820, 250, "WireGuard", color=NOTE, size=15)
+    d.icon("tailscale", 840, 175, "tailnet", h=36, width=90)
+    d.note(800, 240, "WireGuard", color=NOTE, size=15)
     d.legend(40, 690, [(INBOUND, "cpe → cluster over the tailnet", False)])
     return d
 
