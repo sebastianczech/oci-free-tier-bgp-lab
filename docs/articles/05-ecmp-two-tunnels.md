@@ -1,6 +1,6 @@
 # ECMP across two tunnels: flow hashing, asymmetric routing, failover
 
-*Part 5 of 9 in the OCI Always Free BGP lab series. Previous: [BGP path selection and its limits](04-bgp-path-selection.md). Next: [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md).*
+*Part 5 of 10 in the OCI Always Free BGP lab series. Previous: [BGP path selection and its limits](04-bgp-path-selection.md). Next: [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md).*
 
 OCI gives every Site-to-Site VPN connection two tunnels. [Part 4](04-bgp-path-selection.md) used BGP to pick one of them and keep the other as a backup. This article goes the other way and uses both at once with equal-cost multi-path routing (ECMP). It covers three side effects: traffic is split per flow, not per packet; a request and its reply can take different tunnels; and when a tunnel dies, its flows stay broken until BGP notices.
 
