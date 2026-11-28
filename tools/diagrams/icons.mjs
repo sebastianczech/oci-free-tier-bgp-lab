@@ -28,6 +28,8 @@ const ICONS = {
   logging: "Observability and Management - Logging",
   internet: "Cloud",
   user: "Identity and Security - User",
+  k8s: "Developer Services - Container Engine for Kubernetes",
+  container: "Container",
   "vcn-badge": "image:Physical - Grouping - VCN",
   "subnet-badge": "image:Physical - Grouping - Subnet",
   vpn: "image:Physical - Special Connectors - Site-to-site-VPN - Vertical",

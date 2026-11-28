@@ -420,7 +420,40 @@ def tailscale():
     return d
 
 
-DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale]
+def tailscale_k8s():
+    """Article 9: kind pods reach the hub through the cpe, and the cpe reaches a Service in kind."""
+    d = Diagram("tailscale-k8s")
+    d.title(40, 0, "Tailscale on Kubernetes", "kind ↔ WireGuard ↔ cpe ↔ IPSec ↔ hub")
+    d.region(40, 90, 520, 470, "Your machine · kind")
+    d.icon("k8s", 470, 150, "control-plane\n+ worker", h=44, size=12, width=140)
+    client = d.icon("container", 140, 260, "client pod", h=48)
+    egress = d.icon("container", 380, 260, "egress proxy", h=48)
+    web = d.icon("container", 140, 440, "web pods", h=48)
+    wproxy = d.icon("container", 380, 440, "bgp-lab-web", h=48)
+    d.region(640, 90, 300, 470, "Simulated on-prem")
+    cpe = d.icon("cpe", 790, 350, "cpe", h=64)
+    drg = d.icon("drg", 1060, 350, "DRG", h=64, width=110)
+    d.vcn(1180, 90, 420, 470, "hub VCN")
+    nlb = d.icon("nlb", 1290, 350, "NLB", h=56)
+    r1 = d.icon("vm", 1490, 350, "router-1", h=60)
+
+    d.arrow([client.r, egress.l], OUTBOUND, width=3)
+    d.arrow([egress.r, cpe.at("l", -14)], OUTBOUND, width=3)
+    d.arrow([cpe.r, drg.l], OUTBOUND, width=3)
+    d.arrow([drg.r, nlb.l], OUTBOUND, width=3)
+    d.arrow([nlb.r, r1.l], OUTBOUND, width=3)
+    d.arrow([cpe.at("l", 14), wproxy.r], INBOUND, width=3)
+    d.arrow([wproxy.l, web.r], INBOUND, width=3)
+    d.note(548, 250, "WireGuard", color=NOTE, size=15)
+    d.note(940, 322, "IPSec", color=NOTE, size=15)
+
+    d.card(690, 470, 200, 50, "SNAT → 172.16.0.10", color=OUTBOUND)
+    d.arrow([(790, 468), (790, cpe.b[1] + 6)], OUTBOUND, heads=False, width=1)
+    d.legend(40, 600, [(OUTBOUND, "pod → NLB (egress)", False), (INBOUND, "cpe → web (ingress)", False)])
+    return d
+
+
+DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s]
 
 if __name__ == "__main__":
     wanted = set(sys.argv[1:])
