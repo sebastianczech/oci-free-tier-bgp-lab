@@ -1,6 +1,6 @@
 # A free hybrid-networking lab on Oracle Cloud
 
-*Part 1 of 8 in the OCI Always Free BGP lab series. Next: [Site-to-Site VPN with Libreswan](02-site-to-site-vpn-libreswan.md).*
+*Part 1 of 9 in the OCI Always Free BGP lab series. Next: [Site-to-Site VPN with Libreswan](02-site-to-site-vpn-libreswan.md).*
 
 Hybrid networking is hard to learn from slides. You need a cloud gateway, an on-prem router, a VPN between them and BGP on top, and in most clouds that costs money every hour it runs. Oracle Cloud's Always Free tier includes everything needed for that: a Dynamic Routing Gateway (DRG), Site-to-Site VPN, a load balancer, a network load balancer and two small VMs.
 
@@ -14,6 +14,7 @@ This series uses one Terraform module, [oci-free-tier-bgp-lab](../../README.md),
 6. [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md)
 7. [Load balancers in a hybrid setup: public LB vs private NLB](07-load-balancers-hybrid.md)
 8. [Remote access to a hybrid lab: the CPE as a Tailscale subnet router](08-tailscale-subnet-router.md)
+9. [Tailscale on Kubernetes: a kind cluster joins the hybrid lab](09-tailscale-on-kubernetes.md)
 
 Every article maps the OCI pieces to their Azure and AWS equivalents, so the lessons carry over.
 
