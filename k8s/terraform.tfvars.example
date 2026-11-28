@@ -1,0 +1,8 @@
+# cp terraform.tfvars.example terraform.tfvars
+# Tailscale admin console → Settings → Trust credentials → OAuth client with write scopes
+# General/Services, Devices/Core and Keys/Auth Keys, each with tag:k8s-operator.
+tailscale_oauth_client_id     = "..."
+tailscale_oauth_client_secret = "tskey-client-..."
+
+# cluster_name = "bgp-lab"
+# node_image   = "kindest/node:v1.33.1"

@@ -1,0 +1,12 @@
+# Exercise 3: a subnet router inside the cluster. It advertises the pod and Service CIDRs
+# (the pod_subnet and service_subnet variables) to the tailnet.
+apiVersion: tailscale.com/v1alpha1
+kind: Connector
+metadata:
+  name: pods
+spec:
+  hostname: bgp-lab-k8s-routes
+  subnetRouter:
+    advertiseRoutes:
+      - "10.244.0.0/16"
+      - "10.96.0.0/16"

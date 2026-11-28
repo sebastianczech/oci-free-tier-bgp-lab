@@ -1,0 +1,36 @@
+# Exercise 1: a web app in the cluster, exposed to the tailnet (not to the internet).
+# whoami prints the client address it sees (RemoteAddr), which shows every NAT on the way.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: web
+  template:
+    metadata:
+      labels:
+        app: web
+    spec:
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.11.0
+          ports:
+            - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+  annotations:
+    tailscale.com/hostname: bgp-lab-web # the device name in the tailnet
+spec:
+  type: LoadBalancer
+  loadBalancerClass: tailscale # the operator, not a cloud LB, serves this Service
+  selector:
+    app: web
+  ports:
+    - port: 80
+      targetPort: 80

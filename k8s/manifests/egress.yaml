@@ -1,0 +1,60 @@
+# Exercise 2: pods reach the OCI hub through the tailnet and the cpe's subnet routes.
+# The egress proxy must accept subnet routes, which proxies don't do by default.
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: accept-routes
+spec:
+  tailscale:
+    acceptRoutes: true
+---
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyGroup
+metadata:
+  name: egress
+spec:
+  type: egress
+  replicas: 1
+  proxyClass: accept-routes
+---
+# One Service per target IP: the operator only supports single IPs, not ranges.
+apiVersion: v1
+kind: Service
+metadata:
+  name: hub-nlb
+  annotations:
+    tailscale.com/tailnet-ip: "10.0.1.100" # the private NLB, behind the cpe's subnet route
+    tailscale.com/proxy-group: egress
+spec:
+  type: ExternalName
+  externalName: placeholder # the operator replaces it
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: router-1
+  annotations:
+    tailscale.com/tailnet-ip: "10.0.1.11" # router-1's nginx, without the NLB
+    tailscale.com/proxy-group: egress
+spec:
+  type: ExternalName
+  externalName: placeholder
+  ports:
+    - name: http
+      port: 80
+      protocol: TCP
+---
+# A pod to run curl from.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: client
+spec:
+  containers:
+    - name: curl
+      image: curlimages/curl:8.23.0
+      command: ["sleep", "infinity"]
