@@ -23,7 +23,7 @@ variable "service_subnet" {
 }
 
 variable "tailscale_oauth_client_id" {
-  description = "Tailscale OAuth client ID for the Kubernetes operator (docs/articles/09-tailscale-on-kubernetes.md). Null leaves the operator out."
+  description = "Tailscale OAuth client ID for the Kubernetes operator (docs/articles/09-tailscale-k8s-operator.md). Null leaves the operator out."
   type        = string
   default     = null
 }

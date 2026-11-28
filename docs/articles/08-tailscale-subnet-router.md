@@ -1,6 +1,6 @@
 # Remote access to a hybrid lab: the CPE as a Tailscale subnet router
 
-*Part 8 of 9 in the OCI Always Free BGP lab series. Previous: [Load balancers in a hybrid setup](07-load-balancers-hybrid.md). Next: [Tailscale on Kubernetes](09-tailscale-on-kubernetes.md).*
+*Part 8 of 9 in the OCI Always Free BGP lab series. Previous: [Load balancers in a hybrid setup](07-load-balancers-hybrid.md). Next: [Tailscale on Kubernetes with the operator](09-tailscale-k8s-operator.md).*
 
 So far the only on-prem client in the lab has been the cpe itself, and you reach the VMs over SSH to their public IPs. In a real hybrid network, people also work remotely: they connect to the corporate network with a client VPN and reach the cloud through the Site-to-Site VPN behind it. This article builds that with [Tailscale](https://tailscale.com/), a WireGuard mesh VPN. Its free Personal plan is enough, and the lab adds no OCI resources: Tailscale runs on the existing cpe VM, which becomes a *subnet router*. Your laptop then reaches the private NLB and router-1 the way an on-prem user would: over WireGuard to the cpe, then through the IPSec tunnels to the DRG.
 

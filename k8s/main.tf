@@ -1,5 +1,5 @@
 ################################################################################
-# Tailscale on Kubernetes (docs/articles/09-tailscale-on-kubernetes.md).
+# Tailscale on Kubernetes (docs/articles/09-tailscale-k8s-operator.md).
 # A local kind cluster (one control-plane node, one worker) in Docker on your machine, plus
 # the Tailscale Kubernetes operator. Separate root module with its own state: it creates no
 # OCI resources. The exercises that reach the hub need the main lab with article 8 applied.

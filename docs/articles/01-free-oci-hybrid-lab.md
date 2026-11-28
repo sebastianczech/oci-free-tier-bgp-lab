@@ -14,7 +14,7 @@ This series uses one Terraform module, [oci-free-tier-bgp-lab](../../README.md),
 6. [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md)
 7. [Load balancers in a hybrid setup: public LB vs private NLB](07-load-balancers-hybrid.md)
 8. [Remote access to a hybrid lab: the CPE as a Tailscale subnet router](08-tailscale-subnet-router.md)
-9. [Tailscale on Kubernetes: a kind cluster joins the hybrid lab](09-tailscale-on-kubernetes.md)
+9. [Tailscale on Kubernetes with the operator: a kind cluster joins the hybrid lab](09-tailscale-k8s-operator.md)
 
 Every article maps the OCI pieces to their Azure and AWS equivalents, so the lessons carry over.
 

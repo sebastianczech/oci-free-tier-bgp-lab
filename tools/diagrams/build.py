@@ -420,10 +420,10 @@ def tailscale():
     return d
 
 
-def tailscale_k8s():
+def tailscale_k8s_operator():
     """Article 9: kind pods reach the hub through the cpe, and the cpe reaches a Service in kind."""
-    d = Diagram("tailscale-k8s")
-    d.title(40, 0, "Tailscale on Kubernetes", "kind ↔ WireGuard ↔ cpe ↔ IPSec ↔ hub")
+    d = Diagram("tailscale-k8s-operator")
+    d.title(40, 0, "Tailscale on Kubernetes, with the operator", "kind ↔ WireGuard ↔ cpe ↔ IPSec ↔ hub")
     d.region(40, 90, 520, 470, "Your machine · kind")
     d.icon("k8s", 470, 150, "control-plane\n+ worker", h=44, size=12, width=140)
     client = d.icon("container", 140, 260, "client pod", h=48)
@@ -453,7 +453,7 @@ def tailscale_k8s():
     return d
 
 
-DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s]
+DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator]
 
 if __name__ == "__main__":
     wanted = set(sys.argv[1:])

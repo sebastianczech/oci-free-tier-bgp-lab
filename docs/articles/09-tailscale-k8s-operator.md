@@ -1,8 +1,8 @@
-# Tailscale on Kubernetes: a kind cluster joins the hybrid lab
+# Tailscale on Kubernetes with the operator: a kind cluster joins the hybrid lab
 
 *Part 9 of 9 in the OCI Always Free BGP lab series. Previous: [Remote access with a Tailscale subnet router](08-tailscale-subnet-router.md). Back to the start: [A free hybrid-networking lab on Oracle Cloud](01-free-oci-hybrid-lab.md).*
 
-[Part 8](08-tailscale-subnet-router.md) put the cpe in a tailnet, so your laptop could reach the hub like an on-prem user. This article adds a Kubernetes cluster to the same tailnet. It runs on your machine with [kind](https://kind.sigs.k8s.io/) (Kubernetes in Docker): one control-plane node and one worker, both Docker containers. The Tailscale Kubernetes operator connects it to the tailnet in three directions: a Service in the cluster becomes reachable from the cpe, pods reach the private NLB in OCI through the cpe's subnet routes, and the cluster's pod network becomes a subnet of its own.
+[Part 8](08-tailscale-subnet-router.md) put the cpe in a tailnet, so your laptop could reach the hub like an on-prem user. This article adds a Kubernetes cluster to the same tailnet, connected with the Tailscale Kubernetes operator. It runs on your machine with [kind](https://kind.sigs.k8s.io/) (Kubernetes in Docker): one control-plane node and one worker, both Docker containers. The Tailscale Kubernetes operator connects it to the tailnet in three directions: a Service in the cluster becomes reachable from the cpe, pods reach the private NLB in OCI through the cpe's subnet routes, and the cluster's pod network becomes a subnet of its own.
 
 It costs nothing: the cluster runs locally, the OCI side is the lab you already have, and Tailscale's free Personal plan covers the four extra devices.
 
@@ -13,13 +13,13 @@ The cluster has its own Terraform root module in `k8s/`, with its own state, so 
 - `kind_cluster.lab`: the cluster `bgp-lab`, with a `control-plane` and a `worker` node. The pod network is 10.244.0.0/16 and the Service network 10.96.0.0/16, so neither overlaps the lab's 10.0.0.0/16, 172.16.0.0/16 or 192.168.100.0/24.
 - `helm_release.tailscale_operator`: the Tailscale operator, from Tailscale's Helm chart, in the `tailscale` namespace. It joins the tailnet as `bgp-lab-k8s-operator`. It is only installed when the OAuth client variables are set.
 
-The Kubernetes objects for the exercises are plain manifests in `k8s/manifests/`, applied with `kubectl` as you go.
+The Kubernetes objects for the exercises are plain manifests in `k8s/manifests/operator/`, applied with `kubectl` as you go.
 
 A note on the provider: `unicell/kind` stopped at version 0.0.2-u2 in 2020, ships kind 0.8 and has no build for Apple Silicon, so `terraform init` fails on an M-series Mac. The module uses `tehcyx/kind`, the maintained upstream that unicell forked. The `kind_cluster` resource is the same, except that `kind_config` is a block instead of a YAML string.
 
 ## How the operator works
 
-![Tailscale on Kubernetes: the client pod reaches the NLB through the egress proxy, WireGuard to the cpe, SNAT to 172.16.0.10 and the IPSec tunnels; the cpe reaches the web pods through the bgp-lab-web proxy](../../diagrams/tailscale-k8s.png)
+![Tailscale on Kubernetes: the client pod reaches the NLB through the egress proxy, WireGuard to the cpe, SNAT to 172.16.0.10 and the IPSec tunnels; the cpe reaches the web pods through the bgp-lab-web proxy](../../diagrams/tailscale-k8s-operator.png)
 
 The operator doesn't route anything itself. It watches the cluster for objects that ask for Tailscale, and for each one it creates a *proxy*: a pod that runs `tailscaled` and joins the tailnet as its own device, tagged `tag:k8s`. In this article:
 
@@ -84,7 +84,7 @@ kind export kubeconfig --name bgp-lab          # restores the kind-bgp-lab conte
 Deploy the web app, two `traefik/whoami` pods that answer with the client address they see, and its Service:
 
 ```bash
-kubectl apply -f manifests/web.yaml
+kubectl apply -f manifests/operator/web.yaml
 kubectl get svc web                  # EXTERNAL-IP: a 100.x.y.z address and bgp-lab-web.<tailnet>.ts.net
 kubectl -n tailscale get pods        # a new ts-web-... proxy pod
 ```
@@ -107,10 +107,10 @@ The Service gets no public address. Without Tailscale, the cpe couldn't reach a 
 
 ### Exercise 2: Pods reach the hub
 
-Now the other way: a pod in kind calls the NLB at 10.0.1.100. That address isn't a tailnet device. It's behind the cpe's subnet route, so the egress proxy has to accept subnet routes, which proxies don't do by default. `manifests/egress.yaml` has a ProxyClass with `acceptRoutes: true`, an egress ProxyGroup that uses it, one ExternalName Service per target IP (the operator only supports single IPs) and a `client` pod with curl.
+Now the other way: a pod in kind calls the NLB at 10.0.1.100. That address isn't a tailnet device. It's behind the cpe's subnet route, so the egress proxy has to accept subnet routes, which proxies don't do by default. `manifests/operator/egress.yaml` has a ProxyClass with `acceptRoutes: true`, an egress ProxyGroup that uses it, one ExternalName Service per target IP (the operator only supports single IPs) and a `client` pod with curl.
 
 ```bash
-kubectl apply -f manifests/egress.yaml
+kubectl apply -f manifests/operator/egress.yaml
 kubectl wait svc hub-nlb router-1 --for=condition=TailscaleEgressSvcReady=true --timeout=5m
 kubectl exec client -- curl -s http://hub-nlb       # the NLB, through the tailnet and the VPN
 kubectl exec client -- curl -s http://router-1      # router-1 directly
@@ -142,14 +142,14 @@ That's four addresses for one client, and the pod's own address never leaves the
 
 Now take `acceptRoutes` away: `kubectl patch proxyclass accept-routes --type merge -p '{"spec":{"tailscale":{"acceptRoutes":false}}}'`, wait for the `egress-0` pod in `tailscale` to restart, and run `kubectl exec client -- curl -s -m 5 http://router-1` again. It times out, and the cpe's capture stays empty: the proxy has no route to 10.0.1.11 and the packet never enters the tailnet. Set it back to `true`.
 
-Clean up: `kubectl delete -f manifests/egress.yaml`. Do it before exercise 3: the egress proxy accepts every subnet route, and a tailnet route to the cluster's own pod network would compete with the pod network for the replies to the client pod.
+Clean up: `kubectl delete -f manifests/operator/egress.yaml`. Do it before exercise 3: the egress proxy accepts every subnet route, and a tailnet route to the cluster's own pod network would compete with the pod network for the replies to the client pod.
 
 ### Exercise 3: The cluster as a subnet router
 
 Pod and Service addresses only exist inside the cluster. On a Mac they aren't even reachable from the host, because the kind nodes sit in Docker's VM. A Connector makes the cluster a subnet router for both ranges:
 
 ```bash
-kubectl apply -f manifests/connector.yaml
+kubectl apply -f manifests/operator/connector.yaml
 kubectl get connector pods                          # SUBNETROUTES 10.244.0.0/16,10.96.0.0/16
 kubectl get pods -o wide -l app=web                 # note a pod IP
 kubectl get svc web                                 # note the CLUSTER-IP
@@ -172,14 +172,14 @@ Questions:
 
 Answers: (1) The hub has no route to 10.244.0.0/16. The cpe would have to advertise it to the DRG over BGP, and the `nva` route table and the security list would need it too. (2) The Connector's route would overlap the cpe's 10.0.0.0/16 route, and a device that accepts both can only send each address one way. Overlapping ranges are why `variables.tf` keeps both CIDRs away from the lab's.
 
-Clean up: `sudo tailscale set --accept-routes=false` on the cpe, then `kubectl delete -f manifests/connector.yaml`.
+Clean up: `sudo tailscale set --accept-routes=false` on the cpe, then `kubectl delete -f manifests/operator/connector.yaml`.
 
 ## Tear down
 
 Delete the Tailscale objects before the cluster, so the operator can remove their devices from the tailnet. Destroying the cluster first leaves them on *Machines*.
 
 ```bash
-kubectl delete -f manifests/ --ignore-not-found
+kubectl delete -f manifests/operator/ --ignore-not-found
 terraform destroy
 ```
 
