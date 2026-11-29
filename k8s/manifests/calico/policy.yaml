@@ -1,0 +1,18 @@
+# Article 11, exercise 5: only the Tailscale proxies may reach the web pods (part 9's web.yaml).
+# A Calico GlobalNetworkPolicy: cluster-wide, selects pods by label, and once a pod is selected
+# for Ingress, everything not allowed is denied.
+apiVersion: projectcalico.org/v3
+kind: GlobalNetworkPolicy
+metadata:
+  name: web-from-tailscale-only
+spec:
+  selector: app == 'web'
+  types:
+    - Ingress
+  ingress:
+    - action: Allow
+      protocol: TCP
+      source:
+        namespaceSelector: projectcalico.org/name == 'tailscale'
+      destination:
+        ports: [80]

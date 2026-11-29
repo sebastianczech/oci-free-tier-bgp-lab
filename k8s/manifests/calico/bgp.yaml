@@ -1,0 +1,20 @@
+# Article 11, exercise 4: Calico peers with an FRR "top-of-rack" router on kind's Docker network
+# (k8s/frr/, started with docker run). Every node keeps its iBGP mesh to the other node and adds
+# one eBGP session to the router.
+apiVersion: projectcalico.org/v3
+kind: BGPConfiguration
+metadata:
+  name: default
+spec:
+  asNumber: 64512 # Calico's default, written out to compare with FRR's 65100
+  nodeToNodeMeshEnabled: true
+  serviceClusterIPs:
+    - cidr: 10.96.0.0/16 # advertise the Service range too (service_subnet)
+---
+apiVersion: projectcalico.org/v3
+kind: BGPPeer
+metadata:
+  name: tor
+spec:
+  peerIP: 172.18.0.100 # the FRR container, on the kind network
+  asNumber: 65100
