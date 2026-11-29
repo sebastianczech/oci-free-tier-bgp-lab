@@ -4,5 +4,6 @@
 tailscale_oauth_client_id     = "..."
 tailscale_oauth_client_secret = "tskey-client-..."
 
+# cni          = "calico"            # article 11; default kindnet
 # cluster_name = "bgp-lab"
 # node_image   = "kindest/node:v1.33.1"

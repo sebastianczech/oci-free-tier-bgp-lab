@@ -10,6 +10,23 @@ variable "node_image" {
   default     = null
 }
 
+variable "cni" {
+  description = "kindnet (kind's default CNI, articles 9 and 10) or calico (article 11). Changing it recreates the cluster."
+  type        = string
+  default     = "kindnet"
+
+  validation {
+    condition     = contains(["kindnet", "calico"], var.cni)
+    error_message = "cni must be kindnet or calico."
+  }
+}
+
+variable "calico_version" {
+  description = "Calico Helm chart version (tigera-operator and its CRDs chart)."
+  type        = string
+  default     = "v3.33.1"
+}
+
 variable "pod_subnet" {
   description = "Pod CIDR. Must not overlap the OCI lab's ranges (10.0.0.0/16, 172.16.0.0/16, 192.168.100.0/24) or the tailnet (100.64.0.0/10)."
   type        = string
