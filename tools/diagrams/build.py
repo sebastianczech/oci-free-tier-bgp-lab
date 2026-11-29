@@ -479,7 +479,38 @@ def tailscale_k8s_manual():
     return d
 
 
-DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual]
+def calico_bgp():
+    """Article 11: Calico's pod routes go by BGP from the kind nodes to Oracle's DRG, over Tailscale."""
+    d = Diagram("calico-bgp")
+    d.title(40, 0, "Calico on kind", "pod routes by BGP: nodes → tor → tailnet → cpe → DRG")
+    d.region(40, 90, 760, 500, "Your machine · kind network")
+    cp = d.icon("vm", 170, 220, "control-plane\n10.244.x.0/26", h=56)
+    wk = d.icon("vm", 520, 220, "worker\n10.244.y.0/26", h=56)
+    pod = d.icon("container", 710, 220, "web pod", h=48)
+    tor = d.icon("cpe", 345, 470, "tor (FRR)\nAS 65100", h=56)
+    d.region(880, 90, 260, 500, "Simulated on-prem")
+    cpe = d.icon("cpe", 1010, 470, "cpe\nAS 65010", h=56)
+    drg = d.icon("drg", 1260, 470, "DRG", h=56, width=110)
+    d.vcn(1360, 90, 260, 500, "hub VCN")
+    r1 = d.icon("vm", 1490, 470, "router-1", h=56)
+    d.icon("tailscale", 840, 360, "tailnet", h=36, width=90)
+
+    # BGP sessions (dashed grey)
+    d.arrow([cp.r, wk.l], CONTROL, label="iBGP · AS 64512", dashed=True, both=True)
+    d.arrow([cp.at("b", 4), tor.at("l", -10)], CONTROL, label="eBGP", dashed=True, both=True)
+    d.arrow([wk.at("b", 4, -30), tor.at("t", 0, -6)], CONTROL, label="eBGP", dashed=True, both=True)
+    d.arrow([tor.at("r", -6), cpe.at("l", -6)], CONTROL, dashed=True, both=True)
+    d.arrow([cpe.at("r", -6), drg.at("l", -6)], CONTROL, label="eBGP", dashed=True, both=True)
+    # router-1 → pod, routed all the way (amber)
+    d.arrow([r1.at("l", 10), drg.at("r", 10)], EASTWEST, width=3)
+    d.arrow([drg.at("l", 10), cpe.at("r", 10)], EASTWEST, width=3)
+    d.arrow([cpe.at("l", 10), tor.at("r", 10)], EASTWEST, width=3)
+    d.arrow([tor.at("r", -18), wk.at("b", 2, 34)], EASTWEST, width=3)
+    d.arrow([wk.r, pod.l], EASTWEST, width=3)
+    d.legend(40, 630, [(CONTROL, "BGP session", True), (EASTWEST, "router-1 → pod, no NAT", False)])
+    return d
+
+DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual, calico_bgp]
 
 if __name__ == "__main__":
     wanted = set(sys.argv[1:])
