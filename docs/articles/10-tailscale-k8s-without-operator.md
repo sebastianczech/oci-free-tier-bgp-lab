@@ -1,6 +1,6 @@
 # Tailscale in Kubernetes without the operator: sidecar, userspace, proxy, subnet router
 
-*Part 10 of 10 in the OCI Always Free BGP lab series. Previous: [Tailscale on Kubernetes with the operator](09-tailscale-k8s-operator.md). Back to the start: [A free hybrid-networking lab on Oracle Cloud](01-free-oci-hybrid-lab.md).*
+*Part 10 of 11 in the OCI Always Free BGP lab series. Previous: [Tailscale on Kubernetes with the operator](09-tailscale-k8s-operator.md). Next: [Calico on kind](11-calico-bgp-kind.md).*
 
 In [part 9](09-tailscale-k8s-operator.md) the Tailscale operator did the work: you wrote a Service or a Connector, and it created the proxy pods, their auth keys and their state. [Tailscale on Kubernetes](https://tailscale.com/docs/kubernetes) also describes four ways to do it without the operator, with plain pods running the `tailscale/tailscale` image. This article builds all four on the same kind cluster and compares them with the operator's versions. Each one answers the question "who is the tailnet device?" differently, and that decides what the app sees as the client address.
 
@@ -177,7 +177,7 @@ The sidecar is the only option that keeps the client's tailnet address all the w
    kubectl delete namespace manual
    ```
 
-2. Wait 30 to 60 minutes, then check on *Machines*: `bgp-lab-sidecar`, `bgp-lab-userspace`, `bgp-lab-proxy` and `bgp-lab-subnet-router` are gone, because the key is ephemeral. Unlike the operator in part 9, nothing stays behind for good. To remove them sooner, choose *Remove* in each one's `…` menu.
+2. Wait 30 to 60 minutes, then check on *Machines*: `bgp-lab-sidecar`, `bgp-lab-userspace`, `bgp-lab-proxy` and `bgp-lab-subnet-router` are gone, because the key is ephemeral. Unlike the operator in part 9, nothing stays behind for good. To remove them sooner, choose *Remove* in each one's `…` menu. Do that at least for `bgp-lab-subnet-router` if you go on to part 11 within the hour: until it's gone, the tailnet still routes 10.244.0.0/16 and 10.96.0.0/16 to it, offline or not, and part 9's egress proxy would follow those routes.
 
 3. To remove the cluster too, follow part 9's Tear down. Without the operator installed, only its step 2 applies (`terraform destroy`).
 
