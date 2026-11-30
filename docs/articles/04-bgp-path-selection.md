@@ -2,6 +2,8 @@
 
 *Part 4 of 11 in the OCI Always Free BGP lab series. Previous: [BGP sessions and policy](03-bgp-sessions-and-policy.md). Next: [ECMP across two tunnels](05-ecmp-two-tunnels.md).*
 
+**Level:** 🟠 Upper intermediate
+
 [Part 3](03-bgp-sessions-and-policy.md) brought up the lab's three eBGP sessions: the cpe peers with the DRG over each of the two tunnels, and with router-1 through the VPN. Every session has an inbound and an outbound route-map. This article uses those sessions to look at the AS path: how it prevents loops, and how you can steer traffic onto one tunnel with prepending and local-preference. The last exercise shows where BGP stops being useful in OCI.
 
 ## How BGP picks a path

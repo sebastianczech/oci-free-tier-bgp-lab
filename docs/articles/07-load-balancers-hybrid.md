@@ -2,6 +2,8 @@
 
 *Part 7 of 11 in the OCI Always Free BGP lab series. Previous: [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md). Next: [Remote access with a Tailscale subnet router](08-tailscale-subnet-router.md).*
 
+**Level:** 🟢 Beginner
+
 The lab's "application" is nginx on router-1, and two load balancers sit in front of it: a public flexible Load Balancer for the internet, and a private Network Load Balancer for on-prem, reached through the VPN. Always Free includes one of each. Both forward to the same nginx, but they handle the client's connection differently, and the source IP that nginx sees shows the difference.
 
 ## Two load balancers

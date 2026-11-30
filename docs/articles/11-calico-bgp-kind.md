@@ -2,6 +2,8 @@
 
 *Part 11 of 11 in the OCI Always Free BGP lab series. Previous: [Tailscale in Kubernetes without the operator](10-tailscale-k8s-without-operator.md). Back to the start: [A free hybrid-networking lab on Oracle Cloud](01-free-oci-hybrid-lab.md).*
 
+**Level:** 🔴 Advanced
+
 In parts [9](09-tailscale-k8s-operator.md) and [10](10-tailscale-k8s-without-operator.md), the kind cluster used kindnet, kind's built-in CNI. kindnet gives each node a /24 of the pod network and adds a static route to the other node's /24. That's enough for two nodes, but nothing in it is dynamic. This article replaces it with [Calico](https://docs.tigera.io/calico/latest/about/), which routes pods with BGP. The nodes become BGP speakers, like the cpe and router-1 in parts 3 and 4. They peer with each other, and with an FRR container that plays a top-of-rack router. That router then joins the tailnet and peers with the cpe, so the pod routes travel by BGP all the way to Oracle's DRG: router-1 reaches a pod by its own address, with no NAT on the way. Last, a Calico policy decides who may reach the web pods.
 
 ## What gets built

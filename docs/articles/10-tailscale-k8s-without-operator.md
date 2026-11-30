@@ -2,6 +2,8 @@
 
 *Part 10 of 11 in the OCI Always Free BGP lab series. Previous: [Tailscale on Kubernetes with the operator](09-tailscale-k8s-operator.md). Next: [Calico on kind](11-calico-bgp-kind.md).*
 
+**Level:** 🔴 Advanced
+
 In [part 9](09-tailscale-k8s-operator.md) the Tailscale operator did the work: you wrote a Service or a Connector, and it created the proxy pods, their auth keys and their state. [Tailscale on Kubernetes](https://tailscale.com/docs/kubernetes) also describes four ways to do it without the operator, with plain pods running the `tailscale/tailscale` image. This article builds all four on the same kind cluster and compares them with the operator's versions. Each one answers the question "who is the tailnet device?" differently, and that decides what the app sees as the client address.
 
 ## What gets built

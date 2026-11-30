@@ -2,6 +2,8 @@
 
 *Part 9 of 11 in the OCI Always Free BGP lab series. Previous: [Remote access with a Tailscale subnet router](08-tailscale-subnet-router.md). Next: [Tailscale in Kubernetes without the operator](10-tailscale-k8s-without-operator.md).*
 
+**Level:** 🟡 Intermediate
+
 [Part 8](08-tailscale-subnet-router.md) put the cpe in a tailnet, so your laptop could reach the hub like an on-prem user. This article adds a Kubernetes cluster to the same tailnet, connected with the Tailscale Kubernetes operator. It runs on your machine with [kind](https://kind.sigs.k8s.io/) (Kubernetes in Docker): one control-plane node and one worker, both Docker containers. The Tailscale Kubernetes operator connects it to the tailnet in three directions: a Service in the cluster becomes reachable from the cpe, pods reach the private NLB in OCI through the cpe's subnet routes, and the cluster's pod network becomes a subnet of its own.
 
 It costs nothing: the cluster runs locally, the OCI side is the lab you already have, and Tailscale's free Personal plan covers the four extra devices.

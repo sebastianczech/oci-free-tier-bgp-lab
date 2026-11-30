@@ -2,6 +2,8 @@
 
 *Part 3 of 11 in the OCI Always Free BGP lab series. Previous: [Site-to-Site VPN with Libreswan](02-site-to-site-vpn-libreswan.md). Next: [BGP path selection and its limits](04-bgp-path-selection.md).*
 
+**Level:** 🟡 Intermediate
+
 Most hybrid designs run BGP somewhere: VPN gateways, ExpressRoute, Direct Connect, FastConnect, SD-WAN appliances. It is often configured once from a vendor template, and nobody looks at what it does after that. This article and the next one use the lab to look at BGP up close. This one covers the sessions and the policy every eBGP session needs. [The next one](04-bgp-path-selection.md) covers the AS path, how to steer traffic, and where BGP stops being useful in a cloud.
 
 The exercises run on two VMs with FRR, so nothing here needs a licence.

@@ -2,6 +2,8 @@
 
 *Part 1 of 11 in the OCI Always Free BGP lab series. Next: [Site-to-Site VPN with Libreswan](02-site-to-site-vpn-libreswan.md).*
 
+**Level:** 🟢 Beginner
+
 Hybrid networking is hard to learn from slides. You need a cloud gateway, an on-prem router, a VPN between them and BGP on top, and in most clouds that costs money every hour it runs. Oracle Cloud's Always Free tier includes everything needed for that: a Dynamic Routing Gateway (DRG), Site-to-Site VPN, a load balancer, a network load balancer and two small VMs.
 
 This series uses one Terraform module, [oci-free-tier-bgp-lab](../../README.md), to build that lab. This first part covers what gets built, why it is built that way, and how to deploy it. The next parts go layer by layer:

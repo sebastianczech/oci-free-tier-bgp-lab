@@ -10,17 +10,19 @@ A [series of articles](#articles) walks through the lab layer by layer, with han
 
 The exercises live in a series of articles, one per layer of the lab:
 
-1. [A free hybrid-networking lab on Oracle Cloud](docs/articles/01-free-oci-hybrid-lab.md): what gets built, the Always Free limits, design notes, deploy
-2. [Site-to-Site VPN with Libreswan: route-based IPSec to a DRG](docs/articles/02-site-to-site-vpn-libreswan.md): two tunnels, VTIs, NAT-T, the iptables rule that blocks BGP
-3. [BGP hands-on, part 1: eBGP sessions and policy](docs/articles/03-bgp-sessions-and-policy.md): sessions, multihop, RFC 8212 policy, maximum-prefix, BGP on the wire
-4. [BGP hands-on, part 2: path selection and its limits](docs/articles/04-bgp-path-selection.md): AS path and loop prevention, prepending, local-preference, the route that goes nowhere
-5. [ECMP across two tunnels: flow hashing, asymmetric routing, failover](docs/articles/05-ecmp-two-tunnels.md): both tunnels at once from both sides, DRG ECMP, rp_filter, failover time
-6. [DRG routing and the missing Route Server](docs/articles/06-drg-routing-no-route-server.md): DRG route tables, ingress routing, making router-1's loopback reachable
-7. [Load balancers in a hybrid setup: public LB vs private NLB](docs/articles/07-load-balancers-hybrid.md): full proxy vs L4, source IPs, flow logs, health checks
-8. [Remote access to a hybrid lab: the CPE as a Tailscale subnet router](docs/articles/08-tailscale-subnet-router.md): optional, your laptop as an on-prem client over WireGuard, SNAT vs routing the tailnet over BGP
-9. [Tailscale on Kubernetes with the operator: a kind cluster joins the hybrid lab](docs/articles/09-tailscale-k8s-operator.md): optional, a local kind cluster (control-plane + worker) with the Tailscale operator: a Service in the tailnet, pods reaching the NLB through the cpe, the pod network as a subnet route
-10. [Tailscale in Kubernetes without the operator: sidecar, userspace, proxy, subnet router](docs/articles/10-tailscale-k8s-without-operator.md): optional, the same cluster with plain Tailscale pods and an ephemeral auth key, compared with the operator
-11. [Calico on kind: BGP from the pods to Oracle, over Tailscale](docs/articles/11-calico-bgp-kind.md): optional, Calico instead of kindnet: pod routes over BGP to an FRR top-of-rack router, which peers with the cpe over the tailnet, so router-1 reaches pods without NAT; a GlobalNetworkPolicy
+Level: 🟢 beginner · 🟡 intermediate · 🟠 upper intermediate · 🔴 advanced
+
+1. 🟢 [A free hybrid-networking lab on Oracle Cloud](docs/articles/01-free-oci-hybrid-lab.md): what gets built, the Always Free limits, design notes, deploy
+2. 🟡 [Site-to-Site VPN with Libreswan: route-based IPSec to a DRG](docs/articles/02-site-to-site-vpn-libreswan.md): two tunnels, VTIs, NAT-T, the iptables rule that blocks BGP
+3. 🟡 [BGP hands-on, part 1: eBGP sessions and policy](docs/articles/03-bgp-sessions-and-policy.md): sessions, multihop, RFC 8212 policy, maximum-prefix, BGP on the wire
+4. 🟠 [BGP hands-on, part 2: path selection and its limits](docs/articles/04-bgp-path-selection.md): AS path and loop prevention, prepending, local-preference, the route that goes nowhere
+5. 🔴 [ECMP across two tunnels: flow hashing, asymmetric routing, failover](docs/articles/05-ecmp-two-tunnels.md): both tunnels at once from both sides, DRG ECMP, rp_filter, failover time
+6. 🟠 [DRG routing and the missing Route Server](docs/articles/06-drg-routing-no-route-server.md): DRG route tables, ingress routing, making router-1's loopback reachable
+7. 🟢 [Load balancers in a hybrid setup: public LB vs private NLB](docs/articles/07-load-balancers-hybrid.md): full proxy vs L4, source IPs, flow logs, health checks
+8. 🟡 [Remote access to a hybrid lab: the CPE as a Tailscale subnet router](docs/articles/08-tailscale-subnet-router.md): optional, your laptop as an on-prem client over WireGuard, SNAT vs routing the tailnet over BGP
+9. 🟡 [Tailscale on Kubernetes with the operator: a kind cluster joins the hybrid lab](docs/articles/09-tailscale-k8s-operator.md): optional, a local kind cluster (control-plane + worker) with the Tailscale operator: a Service in the tailnet, pods reaching the NLB through the cpe, the pod network as a subnet route
+10. 🔴 [Tailscale in Kubernetes without the operator: sidecar, userspace, proxy, subnet router](docs/articles/10-tailscale-k8s-without-operator.md): optional, the same cluster with plain Tailscale pods and an ephemeral auth key, compared with the operator
+11. 🔴 [Calico on kind: BGP from the pods to Oracle, over Tailscale](docs/articles/11-calico-bgp-kind.md): optional, Calico instead of kindnet: pod routes over BGP to an FRR top-of-rack router, which peers with the cpe over the tailnet, so router-1 reaches pods without NAT; a GlobalNetworkPolicy
 
 ## Topology
 
