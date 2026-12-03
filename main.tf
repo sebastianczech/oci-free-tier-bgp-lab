@@ -1,11 +1,12 @@
-# Your current public IP, allowed to SSH to the VMs. /ip returns plain text whatever the user agent.
+# Your current public IPv4, allowed to SSH to the VMs (unless allowed_ssh_cidr is set).
 data "http" "my_ip" {
-  url = "https://ifconfig.me/ip"
+  count = var.allowed_ssh_cidr == null ? 1 : 0
+  url   = "https://api.ipify.org"
 
   lifecycle {
     postcondition {
-      condition     = self.status_code == 200 && can(cidrhost("${trimspace(self.response_body)}/32", 0))
-      error_message = "Could not detect your public IP from ifconfig.me."
+      condition     = self.status_code == 200 && can(cidrnetmask("${trimspace(self.response_body)}/32"))
+      error_message = "Could not detect your public IPv4 address from api.ipify.org."
     }
   }
 }
@@ -15,7 +16,7 @@ data "oci_identity_availability_domains" "this" {
 }
 
 locals {
-  my_ip_cidr = "${trimspace(data.http.my_ip.response_body)}/32"
+  my_ip_cidr = var.allowed_ssh_cidr != null ? var.allowed_ssh_cidr : "${trimspace(data.http.my_ip[0].response_body)}/32"
   ads        = data.oci_identity_availability_domains.this.availability_domains[*].name
 
   # Fixed private IPs, so the BGP and route configs can be written up front.

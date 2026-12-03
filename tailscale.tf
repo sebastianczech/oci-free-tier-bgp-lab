@@ -11,6 +11,8 @@ locals {
   tailnet_cidr      = "100.64.0.0/10" # Tailscale addresses (CGNAT range)
 
   tailscale_setup = [
+    "chmod 600 /tmp/tailscale.key",
+    "trap 'rm -f /tmp/tailscale.key' EXIT",
     # Tailscale's own SNAT (MASQUERADE) would use the outgoing interface's address, which on vti1/vti2
     # is 169.254.x.x and unreachable from the hub. So it is off (--snat-subnet-routes=false) and this
     # rule rewrites tailnet sources to the CPE's own IP instead.
@@ -21,8 +23,7 @@ locals {
       "sudo tailscale up --reset --auth-key=file:/tmp/tailscale.key",
       "--hostname=${var.name_prefix}-cpe",
       "--advertise-routes=${join(",", local.tailscale_routes)}",
-      "--snat-subnet-routes=false;",
-      "rc=$?; rm -f /tmp/tailscale.key; exit $rc",
+      "--snat-subnet-routes=false",
     ]),
   ]
 }
@@ -34,6 +35,7 @@ resource "terraform_data" "cpe_tailscale" {
   triggers_replace = [
     oci_core_instance.cpe.id,
     sha256(jsonencode(local.tailscale_setup)),
+    var.tailscale_auth_key != null ? sha256(var.tailscale_auth_key) : "",
   ]
 
   connection {

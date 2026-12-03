@@ -109,13 +109,13 @@ locals {
 
 locals {
   cpe_setup = [
-    "cloud-init status --wait > /dev/null || true",
+    # cloud-init exits 2 on recoverable warnings; fail fast on hard errors (exit 1).
+    "cloud-init status --wait > /dev/null || { rc=$?; [ \"$rc\" -eq 2 ] || { cloud-init status --long; exit \"$rc\"; }; }",
     # Oracle images REJECT TCP/UDP from the VM to 169.254.0.0/16 (OUTPUT -> InstanceServices) to guard
     # the metadata service. The BGP peers inside the tunnels are 169.254.x.x too, so let VTI traffic out.
     # Metadata (169.254.169.254 on ens3) stays protected.
     "sudo iptables -C OUTPUT -o vti+ -j ACCEPT 2>/dev/null || sudo iptables -I OUTPUT 1 -o vti+ -j ACCEPT",
     "sudo netfilter-persistent save",
-    "sudo DEBIAN_FRONTEND=noninteractive apt-get install -y iputils-ping", # not in the Minimal image
     "sudo install -m 600 -o root -g root /tmp/oci-ipsec.secrets /etc/ipsec.d/oci-ipsec.secrets",
     "sudo install -m 644 -o root -g root /tmp/oci-ipsec.conf /etc/ipsec.d/oci-ipsec.conf",
     "sudo install -m 640 -o frr -g frr /tmp/frr.conf /etc/frr/frr.conf",

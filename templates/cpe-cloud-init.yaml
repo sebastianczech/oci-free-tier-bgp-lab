@@ -5,6 +5,7 @@ package_update: true
 packages:
   - libreswan
   - frr
+  - iputils-ping
   - tcpdump
   - traceroute
 

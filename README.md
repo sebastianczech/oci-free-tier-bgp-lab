@@ -89,7 +89,7 @@ Sources: [Always Free Resources](https://docs.oracle.com/en-us/iaas/Content/Free
 
 ## Deploy
 
-Prerequisites: an OCI account (Terraform must use the tenancy's home region: the profile's `region=`, or the `region` variable if you set it), `~/.oci/config` with an API key, Terraform ≥ 1.5, and an SSH key pair. Terraform SSHes to the CPE VM to push the VPN config, so it uses `ssh_private_key_path`. The SSH rules allow only your current public IP, which Terraform reads from `https://ifconfig.me/ip` on every plan.
+Prerequisites: an OCI account (Terraform must use the tenancy's home region: the profile's `region=`, or the `region` variable if you set it), `~/.oci/config` with an API key, Terraform ≥ 1.5, and an SSH key pair. Terraform SSHes to the CPE VM to push the VPN config, so it uses `ssh_private_key_path`. The SSH rules allow only your current public IPv4, which Terraform reads from `https://api.ipify.org` on every plan (unless you set `allowed_ssh_cidr`).
 
 Optional, for [article 8](docs/articles/08-tailscale-subnet-router.md): a Tailscale account and the [Tailscale client](https://tailscale.com/download) on your laptop (`tailscale status` shows whether it's installed and connected), plus `tailscale_auth_key` in `terraform.tfvars`.
 
@@ -110,7 +110,7 @@ In the [Console](https://cloud.oracle.com/), the user OCID is under *avatar → 
 
 ```bash
 oci limits value list --service-name compute --name vm-standard-e2-1-micro-count --all \
-  --compartment-id "$(awk -F= '/^tenancy/{print $2}' ~/.oci/config)"
+  --compartment-id "$(awk -F= '/^tenancy/{gsub(/ /,"",$2); print $2; exit}' ~/.oci/config)"
 ```
 
 **Deploy:**
@@ -154,7 +154,7 @@ In the OCI console, *Networking → Site-to-Site VPN → tunnels* shows the IPSe
 |---|---|---|
 | `400-LimitExceeded` when the VMs launch | `micro_ad_index` points at an AD without E2.1.Micro capacity | Run the `oci limits` command in [Deploy](#deploy) and use the AD with value 2 |
 | VM launches fail or Always Free limits are 0 | Terraform isn't using the tenancy's home region | Set `region=` in `~/.oci/config` (or the `region` variable) to the home region (*avatar → Tenancy*) |
-| `terraform_data.cpe_config` times out on SSH | Your public IP changed since the last plan, so the security list blocks SSH | Run `terraform apply` again: it reads the new IP from `ifconfig.me` and updates the rule |
+| `terraform_data.cpe_config` times out on SSH | Your public IP changed since the last plan, so the security list blocks SSH | Run `terraform apply` again: it reads the new IP from `api.ipify.org` and updates the rule |
 | Tunnels up, BGP to 169.254.x.x stuck in `Active` | The `InstanceServices` rule rejects output to 169.254.0.0/16 | Check that rule 1 of `sudo iptables -L OUTPUT -n -v` is the `vti+` ACCEPT ([article 2](docs/articles/02-site-to-site-vpn-libreswan.md)) |
 | Session Established, but `PfxRcd` shows `(Policy)` | An eBGP neighbor without an `in` or `out` route-map ([article 3](docs/articles/03-bgp-sessions-and-policy.md)) | Add the route-map back and run `clear bgp <peer> soft` |
 | `ping 10.255.0.1` from the CPE fails | Expected: nothing advertises the loopback to OCI | See [article 6](docs/articles/06-drg-routing-no-route-server.md) |
