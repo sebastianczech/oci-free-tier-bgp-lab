@@ -26,6 +26,8 @@ spec:
           value: auto # iptables or nftables, whichever the node uses
         - name: TS_ROUTES
           value: "10.244.0.0/16,10.96.0.0/16"
+        - name: TS_AUTH_ONCE
+          value: "true"
         - name: TS_AUTHKEY
           valueFrom:
             secretKeyRef:

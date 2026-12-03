@@ -12,7 +12,7 @@ output "check" {
   description = "First commands to run."
   value       = <<-EOT
     kubectl --context ${kind_cluster.lab.context_name} get nodes -o wide
-    kubectl --context ${kind_cluster.lab.context_name} -n tailscale get pods
-    %{if local.calico}kubectl --context ${kind_cluster.lab.context_name} get tigerastatus%{endif}
+    %{if local.operator_enabled}kubectl --context ${kind_cluster.lab.context_name} -n tailscale get pods
+    %{endif}%{if local.calico}kubectl --context ${kind_cluster.lab.context_name} get tigerastatus%{endif}
   EOT
 }

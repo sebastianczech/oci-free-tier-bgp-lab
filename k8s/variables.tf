@@ -31,12 +31,30 @@ variable "pod_subnet" {
   description = "Pod CIDR. Must not overlap the OCI lab's ranges (10.0.0.0/16, 172.16.0.0/16, 192.168.100.0/24) or the tailnet (100.64.0.0/10)."
   type        = string
   default     = "10.244.0.0/16"
+
+  validation {
+    condition = (
+      can(cidrnetmask(var.pod_subnet)) &&
+      tonumber(split("/", var.pod_subnet)[1]) <= 24 &&
+      !contains(["10.0.0.0/16", "172.16.0.0/16", "192.168.100.0/24", "100.64.0.0/10"], var.pod_subnet)
+    )
+    error_message = "pod_subnet must be an IPv4 CIDR with prefix /24 or shorter and must not match the OCI lab or tailnet ranges."
+  }
 }
 
 variable "service_subnet" {
   description = "Service (ClusterIP) CIDR. Same rule as pod_subnet."
   type        = string
   default     = "10.96.0.0/16"
+
+  validation {
+    condition = (
+      can(cidrnetmask(var.service_subnet)) &&
+      tonumber(split("/", var.service_subnet)[1]) <= 24 &&
+      !contains(["10.0.0.0/16", "172.16.0.0/16", "192.168.100.0/24", "100.64.0.0/10"], var.service_subnet)
+    )
+    error_message = "service_subnet must be an IPv4 CIDR with prefix /24 or shorter and must not match the OCI lab or tailnet ranges."
+  }
 }
 
 variable "tailscale_oauth_client_id" {

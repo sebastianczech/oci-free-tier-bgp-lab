@@ -23,6 +23,8 @@ spec:
           value: auto # iptables or nftables, whichever the node uses
         - name: TS_EXTRA_ARGS
           value: "--accept-routes" # use the cpe's subnet routes to reach the hub
+        - name: TS_AUTH_ONCE
+          value: "true"
         - name: TS_AUTHKEY
           valueFrom:
             secretKeyRef:

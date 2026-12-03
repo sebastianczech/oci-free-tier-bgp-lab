@@ -27,6 +27,8 @@ spec:
           value: "--accept-routes"
         - name: TS_OUTBOUND_HTTP_PROXY_LISTEN
           value: "127.0.0.1:1055" # IPv4 only: in the pod, "localhost" resolves to ::1 first
+        - name: TS_AUTH_ONCE
+          value: "true"
         - name: TS_AUTHKEY
           valueFrom:
             secretKeyRef:
