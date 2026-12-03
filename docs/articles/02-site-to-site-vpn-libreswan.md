@@ -113,7 +113,7 @@ sudo ipsec auto --down oci-tunnel-1
 sudo ipsec auto --up oci-tunnel-1
 ```
 
-The `--up` fails in the IKE_AUTH exchange with `AUTHENTICATION_FAILED`. It prints pluto's progress straight to your terminal, so the error shows up there, on a line that starts with `"oci-tunnel-1" #<n>:` (the exact wording depends on the Libreswan version). Press Ctrl+C to get your prompt back. Pluto also logs to the systemd journal, so you can find the error again later, or follow it live in a second session with `-f`:
+The `--up` fails in the IKE_AUTH exchange with `AUTHENTICATION_FAILED`. It prints pluto's progress straight to your terminal, so the error shows up there, on a line that starts with `"oci-tunnel-1" #<n>:` (the exact wording depends on the Libreswan version). Press Ctrl+C to get your prompt back. (On Libreswan 4.x/5.x, `ipsec auto --up/--down/--rereadsecrets` prints a deprecation notice in favor of `ipsec up`, `ipsec down` and `ipsec rereadsecrets`, though both work on Ubuntu 24.04.) Pluto also logs to the systemd journal, so you can find the error again later, or follow it live in a second session with `-f`:
 
 ```bash
 sudo journalctl -u ipsec --since "5 min ago" | grep -E "oci-tunnel-1|AUTHENTICATION_FAILED"
@@ -147,7 +147,7 @@ sudo vtysh -c "clear bgp 169.254.21.1"
 sudo vtysh -c "show bgp summary"
 ```
 
-The tunnels stay up, but 169.254.21.1 can't get back to Established and sits in `Connect` or `Active`: the cpe's TCP SYN to port 179 is rejected locally. The other DRG session stays Established at first. It drops only when its hold timer expires (90 to 180 seconds, depending on what the peers negotiated), because its keepalives are rejected as well, so wait about 3 minutes and run `show bgp summary` again to see it. The router-1 session stays up, because 10.0.1.11 isn't a 169.254 address.
+The tunnels stay up, but 169.254.21.1 can't get back to Established and sits in `Connect` or `Active`: the cpe's TCP SYN to port 179 is rejected locally. The other DRG session stays Established at first. It drops when its hold timer expires (90 to 180 seconds, depending on what the peers negotiated) — or sooner if the local ICMP `REJECT` aborts the TCP socket when FRR sends a keepalive — so wait up to about 3 minutes and run `show bgp summary` again to see it. The router-1 session stays up, because 10.0.1.11 isn't a 169.254 address.
 
 Clean up:
 

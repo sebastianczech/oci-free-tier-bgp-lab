@@ -34,10 +34,11 @@ ip prefix-list ONPREM permit 10.0.0.0/16 le 24
 end
 clear bgp 169.254.21.1 soft out
 clear bgp 169.254.22.1 soft out
+show bgp neighbors 169.254.21.1 advertised-routes
 show bgp neighbors 169.254.22.1 advertised-routes
 ```
 
-The cpe now sends 10.0.0.0/24 and 10.0.1.0/24 to the DRG with path `65010 31898`. In the console, *DRG → DRG route tables → Get all route rules* still shows them only through the VCN attachment, never through a tunnel. The path already contains 31898, the DRG's own ASN, so the DRG treats it as a loop and drops it. FRR has a knob for the receiving side (`neighbor … allowas-in`); cloud gateways don't expose it.
+By default, FRR suppresses sending a prefix back to the exact neighbor it selected as the best path, so `10.0.0.0/24` and `10.0.1.0/24` appear in the `advertised-routes` of the *other* tunnel peer (whichever didn't win best path), with AS path `65010 31898`. In the console, *DRG → DRG route tables → Get all route rules* still shows them only through the VCN attachment, never through a tunnel. The path already contains 31898, the DRG's own ASN, so the DRG treats it as a loop and drops it. FRR has a knob for the receiving side (`neighbor … allowas-in`); cloud gateways don't expose it.
 
 **Azure link:** this is why an NVA can't hand Azure Route Server back a route that ARS learned from the VPN/ER gateway: the path already contains 65515, so ARS drops it.
 **AWS link:** the same eBGP rule applies to the Amazon-side ASN of a virtual private gateway or Transit Gateway: a path that already contains it is dropped.
