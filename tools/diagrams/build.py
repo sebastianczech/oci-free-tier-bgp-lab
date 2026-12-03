@@ -544,7 +544,30 @@ def frr_logs():
                        (CONTROL, "BGP over the tunnels", True)])
     return d
 
-DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual, calico_bgp, frr_logs]
+
+def bfd():
+    """Article 13: BFD on the cpe <-> router-1 session; the DRG sessions keep relying on the hold timer."""
+    d = Diagram("bfd")
+    d.title(40, 0, "BFD: fast failure detection", "a failure in under a second instead of up to 3 minutes")
+    cpe = d.icon("cpe", 150, 330, "cpe\nbgpd + bfdd", h=60)
+    drg = d.icon("drg", 720, 330, "DRG", h=64, width=110)
+    r1 = d.icon("vm", 1290, 330, "router-1\nbgpd + bfdd", h=60)
+
+    # BGP sessions (dashed grey)
+    d.arrow([cpe.at("r", -10), drg.at("l", -10)], CONTROL, label="BGP · 2 tunnels", dashed=True, both=True)
+    d.arrow([(150, cpe.b[1] + 6), (150, 560), (1290, 560), (1290, r1.b[1] + 6)], CONTROL,
+            label="BGP multihop", dashed=True, both=True)
+    # BFD on the multihop session only
+    d.arrow([(190, cpe.b[1] + 6), (190, 500), (1250, 500), (1250, r1.b[1] + 6)], EASTWEST,
+            label="BFD · UDP 4784 · 300 ms × 3", width=3, both=True)
+    d.card(470, 160, 260, 54, "no BFD from the DRG\nhold timer: up to 180 s", color=FAIL)
+    d.arrow([(600, 216), (600, 250), (720, 250), drg.t], FAIL, heads=False, width=1)
+    d.card(950, 160, 240, 54, "BFD down → BGP down\n< 1 s", color=EASTWEST)
+    d.legend(40, 620, [(CONTROL, "BGP session", True), (EASTWEST, "BFD session", False)])
+    return d
+
+
+DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual, calico_bgp, frr_logs, bfd]
 
 if __name__ == "__main__":
     wanted = set(sys.argv[1:])
