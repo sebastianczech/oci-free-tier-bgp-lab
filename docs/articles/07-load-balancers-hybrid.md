@@ -1,6 +1,6 @@
 # Load balancers in a hybrid setup: public LB vs private NLB
 
-*Part 7 of 12 in the OCI Always Free BGP lab series. Previous: [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md). Next: [Remote access with a Tailscale subnet router](08-tailscale-subnet-router.md).*
+*Part 7 of 14 in the OCI Always Free BGP lab series. Previous: [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md). Next: [Remote access with a Tailscale subnet router](08-tailscale-subnet-router.md).*
 
 **Level:** 🟢 Beginner
 

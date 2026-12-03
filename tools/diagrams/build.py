@@ -567,7 +567,29 @@ def bfd():
     return d
 
 
-DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual, calico_bgp, frr_logs, bfd]
+def bgp_troubleshooting():
+    """Article 14: the BGP state machine, with the lab's typical cause for each stuck state."""
+    d = Diagram("bgp-troubleshooting")
+    d.title(40, 0, "Where a BGP session gets stuck", "the state tells you which layer to check")
+    states = ["Idle", "Connect /\nActive", "OpenSent /\nOpenConfirm", "Established"]
+    causes = ["Waiting for NHT\nIdle (PfxCt)\nshutdown",
+              "TCP 179 blocked\niptables · security list\ntunnel down",
+              "NOTIFICATION\nBad Peer AS\nhold time",
+              "(Policy) · PfxRcd 0\nroute-map · prefix-list\nroute not in OCI"]
+    layers = ["routing to the peer", "transport", "BGP parameters", "policy and routing"]
+    for i, (st, ca, la) in enumerate(zip(states, causes, layers)):
+        x = 60 + i * 380
+        color = INBOUND if i == 3 else CONTROL
+        d.card(x, 120, 240, 70, st, color=color, size=16)
+        d._label_box(x + 120, 200, la, size=14, color=NOTE, width=240)
+        d.card(x, 250, 240, 90, ca, color=FAIL, size=13)
+        d.arrow([(x + 120, 224), (x + 120, 248)], FAIL, heads=False, width=1, dashed=True)
+        if i < 3:
+            d.arrow([(x + 242, 155), (x + 378, 155)], CONTROL, width=2)
+    d.legend(40, 400, [(CONTROL, "session setup", False), (FAIL, "typical cause in this lab", True, False)])
+    return d
+
+DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual, calico_bgp, frr_logs, bfd, bgp_troubleshooting]
 
 if __name__ == "__main__":
     wanted = set(sys.argv[1:])

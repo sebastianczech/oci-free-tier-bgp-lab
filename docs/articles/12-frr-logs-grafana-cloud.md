@@ -1,6 +1,6 @@
 # FRR logs in one place: Grafana Alloy and Grafana Cloud
 
-*Part 12 of 12 in the OCI Always Free BGP lab series. Previous: [Calico on kind](11-calico-bgp-kind.md). Back to the start: [A free hybrid-networking lab on Oracle Cloud](01-free-oci-hybrid-lab.md).*
+*Part 12 of 14 in the OCI Always Free BGP lab series. Previous: [Calico on kind](11-calico-bgp-kind.md). Next: [Fast failure detection with BFD](13-bfd-fast-failover.md).*
 
 **Level:** 🟡 Intermediate
 

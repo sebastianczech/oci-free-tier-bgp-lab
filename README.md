@@ -24,6 +24,8 @@ Level: 🟢 beginner · 🟡 intermediate · 🟠 upper intermediate · 🔴 adv
 10. 🔴 [Tailscale in Kubernetes without the operator: sidecar, userspace, proxy, subnet router](docs/articles/10-tailscale-k8s-without-operator.md): optional, the same cluster with plain Tailscale pods and an ephemeral auth key, compared with the operator
 11. 🔴 [Calico on kind: BGP from the pods to Oracle, over Tailscale](docs/articles/11-calico-bgp-kind.md): optional, Calico instead of kindnet: pod routes over BGP to an FRR top-of-rack router, which peers with the cpe over the tailnet, so router-1 reaches pods without NAT; a GlobalNetworkPolicy
 12. 🟡 [FRR logs in one place: Grafana Alloy and Grafana Cloud](docs/articles/12-frr-logs-grafana-cloud.md): optional, the FRR and Libreswan journal of both VMs in Grafana Cloud Logs (Loki), sent over HTTPS instead of the tunnels; neighbor-change and debug logs, LogQL
+13. 🟠 [Fast failure detection with BFD](docs/articles/13-bfd-fast-failover.md): a multihop BFD session next to the cpe ↔ router-1 BGP session, a silent failure detected in under a second instead of 3 minutes, why the DRG sessions can't use it
+14. 🟡 [BGP troubleshooting: from Idle to Established](docs/articles/14-bgp-troubleshooting.md): the state machine, where a session gets stuck and why, a five-question method, and five break-and-fix exercises
 
 ## Topology
 

@@ -1,6 +1,6 @@
 # A free hybrid-networking lab on Oracle Cloud
 
-*Part 1 of 12 in the OCI Always Free BGP lab series. Next: [Site-to-Site VPN with Libreswan](02-site-to-site-vpn-libreswan.md).*
+*Part 1 of 14 in the OCI Always Free BGP lab series. Next: [Site-to-Site VPN with Libreswan](02-site-to-site-vpn-libreswan.md).*
 
 **Level:** 🟢 Beginner
 

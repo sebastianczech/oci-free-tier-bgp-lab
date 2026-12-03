@@ -1,6 +1,6 @@
 # DRG routing and the missing Route Server
 
-*Part 6 of 12 in the OCI Always Free BGP lab series. Previous: [ECMP across two tunnels](05-ecmp-two-tunnels.md). Next: [Load balancers in a hybrid setup](07-load-balancers-hybrid.md).*
+*Part 6 of 14 in the OCI Always Free BGP lab series. Previous: [ECMP across two tunnels](05-ecmp-two-tunnels.md). Next: [Load balancers in a hybrid setup](07-load-balancers-hybrid.md).*
 
 **Level:** 🟠 Upper intermediate
 

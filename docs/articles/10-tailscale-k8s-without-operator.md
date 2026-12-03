@@ -1,6 +1,6 @@
 # Tailscale in Kubernetes without the operator: sidecar, userspace, proxy, subnet router
 
-*Part 10 of 12 in the OCI Always Free BGP lab series. Previous: [Tailscale on Kubernetes with the operator](09-tailscale-k8s-operator.md). Next: [Calico on kind](11-calico-bgp-kind.md).*
+*Part 10 of 14 in the OCI Always Free BGP lab series. Previous: [Tailscale on Kubernetes with the operator](09-tailscale-k8s-operator.md). Next: [Calico on kind](11-calico-bgp-kind.md).*
 
 **Level:** 🔴 Advanced
 
