@@ -1,10 +1,10 @@
 # Calico on kind: BGP from the pods to Oracle, over Tailscale
 
-*Part 11 of 14 in the OCI Always Free BGP lab series. Previous: [Tailscale in Kubernetes without the operator](10-tailscale-k8s-without-operator.md). Next: [FRR logs in one place](12-frr-logs-grafana-cloud.md).*
+*Part 14 of 14 in the OCI Always Free BGP lab series. Previous: [Tailscale in Kubernetes without the operator](13-tailscale-k8s-without-operator.md). Back to the start: [A free hybrid-networking lab on Oracle Cloud](01-free-oci-hybrid-lab.md).*
 
 **Level:** 🔴 Advanced
 
-In parts [9](09-tailscale-k8s-operator.md) and [10](10-tailscale-k8s-without-operator.md), the kind cluster used kindnet, kind's built-in CNI. kindnet gives each node a /24 of the pod network and adds a static route to the other node's /24. That's enough for two nodes, but nothing in it is dynamic. This article replaces it with [Calico](https://docs.tigera.io/calico/latest/about/), which routes pods with BGP. The nodes become BGP speakers, like the cpe and router-1 in parts 3 and 4. They peer with each other, and with an FRR container that plays a top-of-rack router. That router then joins the tailnet and peers with the cpe, so the pod routes travel by BGP all the way to Oracle's DRG: router-1 reaches a pod by its own address, with no NAT on the way. Last, a Calico policy decides who may reach the web pods.
+In parts [12](12-tailscale-k8s-operator.md) and [13](13-tailscale-k8s-without-operator.md), the kind cluster used kindnet, kind's built-in CNI. kindnet gives each node a /24 of the pod network and adds a static route to the other node's /24. That's enough for two nodes, but nothing in it is dynamic. This article replaces it with [Calico](https://docs.tigera.io/calico/latest/about/), which routes pods with BGP. The nodes become BGP speakers, like the cpe and router-1 in parts 3 and 4. They peer with each other, and with an FRR container that plays a top-of-rack router. That router then joins the tailnet and peers with the cpe, so the pod routes travel by BGP all the way to Oracle's DRG: router-1 reaches a pod by its own address, with no NAT on the way. Last, a Calico policy decides who may reach the web pods.
 
 ## What gets built
 
@@ -20,23 +20,23 @@ The manifests for this article are in `k8s/manifests/calico/`, and the router's 
 
 ## Prerequisites
 
-- Everything from part 9's Prerequisites: Docker, `kubectl`, `kind`, the Tailscale tags and the operator's OAuth client in `k8s/terraform.tfvars`. Also `helm`.
+- Everything from part 12's Prerequisites: Docker, `kubectl`, `kind`, the Tailscale tags and the operator's OAuth client in `k8s/terraform.tfvars`. Also `helm`.
 - For exercises 3, 5 and 6: the OCI lab with part 8 applied, so the cpe is in the tailnet with its routes approved.
-- For exercise 5: a reusable, ephemeral Tailscale auth key for the router, like part 10's (you can reuse the cpe's).
+- For exercise 5: a reusable, ephemeral Tailscale auth key for the router, like part 13's (you can reuse the cpe's).
 
 Exercises 1, 2 and 4 only need the cluster.
 
-Check that no device in the tailnet still advertises the cluster's ranges, 10.244.0.0/16 or 10.96.0.0/16. A leftover `bgp-lab-subnet-router` from part 10 or `bgp-lab-k8s-routes` from part 9 does, even offline, until it's removed:
+Check that no device in the tailnet still advertises the cluster's ranges, 10.244.0.0/16 or 10.96.0.0/16. A leftover `bgp-lab-subnet-router` from part 13 or `bgp-lab-k8s-routes` from part 12 does, even offline, until it's removed:
 
 ```bash
 tailscale status --json | jq -r '.Peer[] | select(.PrimaryRoutes != null) | "\(.HostName) \(.Online) \(.PrimaryRoutes)"'
 ```
 
-If one shows up, remove it on *Machines* first. Part 9's egress proxy accepts subnet routes, so it would send its own cluster traffic, including its calls to the API server at 10.96.0.1, to that dead device. The proxy then fails its health checks and restarts, and never becomes ready.
+If one shows up, remove it on *Machines* first. Part 12's egress proxy accepts subnet routes, so it would send its own cluster traffic, including its calls to the API server at 10.96.0.1, to that dead device. The proxy then fails its health checks and restarts, and never becomes ready.
 
 ## Set up
 
-Changing the CNI replaces the cluster, so tear part 9 down first ([its Tear down](09-tailscale-k8s-operator.md#tear-down), including removing the operator's device on *Machines*). Then, in `k8s/terraform.tfvars`:
+Changing the CNI replaces the cluster, so tear part 12 down first ([its Tear down](12-tailscale-k8s-operator.md#tear-down), including removing the operator's device on *Machines*). Then, in `k8s/terraform.tfvars`:
 
 ```hcl
 cni = "calico"
@@ -89,9 +89,9 @@ Each node lists one `Mesh_172_18_0_x` session, `Established`, to the other node'
 
 A full mesh needs n×(n−1)/2 sessions: one here, 4,950 at 100 nodes. Large clusters turn the mesh off (`nodeToNodeMeshEnabled: false`) and use route reflectors, or peer every node with its top-of-rack switch, which is exercise 4.
 
-### Exercise 3: Part 9 on Calico
+### Exercise 3: Part 12 on Calico
 
-Run part 9's exercises 1 and 2 again:
+Run part 12's exercises 1 and 2 again:
 
 ```bash
 kubectl apply -f manifests/operator/web.yaml -f manifests/operator/egress.yaml
@@ -131,7 +131,7 @@ docker exec bgp-lab-tor wget -qO- -T 5 http://<web pod IP>      # kubectl get po
 docker exec bgp-lab-tor wget -qO- -T 5 http://<web CLUSTER-IP>  # kubectl get svc web
 ```
 
-By pod IP, `RemoteAddr` is 172.18.0.100: the packet is routed all the way, with no NAT anywhere. Compare part 9's exercise 3, where the Connector made the pod network reachable from the tailnet, but SNATed every connection. By ClusterIP, `RemoteAddr` is a node address: kube-proxy translates the Service address, and masquerades connections that come from outside the pod network.
+By pod IP, `RemoteAddr` is 172.18.0.100: the packet is routed all the way, with no NAT anywhere. Compare part 12's exercise 3, where the Connector made the pod network reachable from the tailnet, but SNATed every connection. By ClusterIP, `RemoteAddr` is a node address: kube-proxy translates the Service address, and masquerades connections that come from outside the pod network.
 
 ### Exercise 5: Calico's routes in Oracle
 
@@ -142,14 +142,14 @@ pod ← worker ← tor (AS 65100) ← tailnet ← cpe (AS 65010) ← IPSec ← D
      Calico eBGP          eBGP multihop            eBGP
 ```
 
-**0. Make room for the new route.** The router will advertise 10.244.0.0/16 to the tailnet. Part 9's egress proxy accepts subnet routes, and a tailnet route to its own pod network would pull its replies into the tailnet, as part 9 warns. A Connector from part 9 would advertise the same range. So remove both, and start a plain `client` pod for the tests below:
+**0. Make room for the new route.** The router will advertise 10.244.0.0/16 to the tailnet. Part 12's egress proxy accepts subnet routes, and a tailnet route to its own pod network would pull its replies into the tailnet, as part 12 warns. A Connector from part 12 would advertise the same range. So remove both, and start a plain `client` pod for the tests below:
 
 ```bash
 kubectl delete -f manifests/operator/egress.yaml -f manifests/operator/connector.yaml --ignore-not-found
 kubectl run client --image=curlimages/curl:8.23.0 --command -- sleep infinity
 ```
 
-**1. The router joins the tailnet.** A Tailscale container shares the router's network namespace, the sidecar from part 10 in plain Docker:
+**1. The router joins the tailnet.** A Tailscale container shares the router's network namespace, the sidecar from part 13 in plain Docker:
 
 ```bash
 read -rs TS_AUTHKEY && export TS_AUTHKEY      # paste tskey-auth-..., then Enter; docker -e only passes exported variables
@@ -252,9 +252,9 @@ Clean up: `kubectl delete -f manifests/calico/policy.yaml`.
    docker rm -f bgp-lab-tor-ts bgp-lab-tor
    ```
 
-3. Follow part 9's [Tear down](09-tailscale-k8s-operator.md#tear-down): delete the Tailscale objects, `terraform destroy`, and remove the operator's device on *Machines*.
+3. Follow part 12's [Tear down](12-tailscale-k8s-operator.md#tear-down): delete the Tailscale objects, `terraform destroy`, and remove the operator's device on *Machines*.
 
-4. To go back to kindnet for parts 9 and 10, remove `cni = "calico"` from `terraform.tfvars` before the next `apply`.
+4. To go back to kindnet for parts 12 and 13, remove `cni = "calico"` from `terraform.tfvars` before the next `apply`.
 
 ## Azure and AWS equivalents
 

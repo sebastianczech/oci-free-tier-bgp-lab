@@ -1,10 +1,10 @@
 # Tailscale in Kubernetes without the operator: sidecar, userspace, proxy, subnet router
 
-*Part 10 of 14 in the OCI Always Free BGP lab series. Previous: [Tailscale on Kubernetes with the operator](09-tailscale-k8s-operator.md). Next: [Calico on kind](11-calico-bgp-kind.md).*
+*Part 13 of 14 in the OCI Always Free BGP lab series. Previous: [Tailscale on Kubernetes with the operator](12-tailscale-k8s-operator.md). Next: [Calico on kind](14-calico-bgp-kind.md).*
 
 **Level:** 🔴 Advanced
 
-In [part 9](09-tailscale-k8s-operator.md) the Tailscale operator did the work: you wrote a Service or a Connector, and it created the proxy pods, their auth keys and their state. [Tailscale on Kubernetes](https://tailscale.com/docs/kubernetes) also describes four ways to do it without the operator, with plain pods running the `tailscale/tailscale` image. This article builds all four on the same kind cluster and compares them with the operator's versions. Each one answers the question "who is the tailnet device?" differently, and that decides what the app sees as the client address.
+In [part 12](12-tailscale-k8s-operator.md) the Tailscale operator did the work: you wrote a Service or a Connector, and it created the proxy pods, their auth keys and their state. [Tailscale on Kubernetes](https://tailscale.com/docs/kubernetes) also describes four ways to do it without the operator, with plain pods running the `tailscale/tailscale` image. This article builds all four on the same kind cluster and compares them with the operator's versions. Each one answers the question "who is the tailnet device?" differently, and that decides what the app sees as the client address.
 
 ## What gets built
 
@@ -24,7 +24,7 @@ All four Tailscale containers run the same program, `containerboot`, which the o
 
 ## Prerequisites
 
-- The kind cluster from part 9 (`cd k8s && terraform apply`). The operator isn't needed: without the OAuth variables, Terraform only creates the cluster.
+- The kind cluster from part 12 (`cd k8s && terraform apply`). The operator isn't needed: without the OAuth variables, Terraform only creates the cluster.
 - The cpe in the tailnet with its routes approved, as in part 8.
 - An auth key. Without the operator, nothing creates keys for you. Use a **reusable** and **ephemeral** key, like the cpe's in part 8 (you can reuse that one). Reusable, because four pods log in with it. Ephemeral, so the devices leave the tailnet by themselves after the pods are gone.
 
@@ -62,7 +62,7 @@ From the cpe:
 curl -s http://$(tailscale ip -4 bgp-lab-sidecar)
 ```
 
-`RemoteAddr` is the cpe's own 100.x.y.z address. In part 9, the operator's proxy replaced it with its own address. Here nothing translates the packet: it arrives on the pod's own `tailscale0`.
+`RemoteAddr` is the cpe's own 100.x.y.z address. In part 12, the operator's proxy replaced it with its own address. Here nothing translates the packet: it arrives on the pod's own `tailscale0`.
 
 The other direction works the same way. The sidecar runs with `--accept-routes`, so the pod uses the cpe's subnet routes, with no egress proxy:
 
@@ -125,11 +125,11 @@ chain PREROUTING { ... ip daddr 100.85.225.41 dnat to 10.96.0.80 }
 chain ts-postrouting { meta mark & 0x00ff0000 == 0x00040000 counter packets 1 bytes 60 masquerade }
 ```
 
-The DNAT sends whatever reaches the proxy's tailnet address (100.85.225.41 here) to the Service. The masquerade replaces the source: `ts-forward` marks every packet that came in on `tailscale0`, and `ts-postrouting` rewrites the marked ones to the pod's own address on the way out. That's Tailscale's subnet router SNAT (`--snat-subnet-routes`, on by default), the same one part 8 turned off on the cpe. Its counter stays low because NAT only sees the first packet of each connection. The operator's ingress proxy in part 9's exercise 1 does the same thing. The `sysctler` init container is here because a proxy forwards packets, and forwarding is off in a new pod's network namespace. The kubelet doesn't allow pods to set `net.ipv4.ip_forward` by default, so a privileged init container sets it.
+The DNAT sends whatever reaches the proxy's tailnet address (100.85.225.41 here) to the Service. The masquerade replaces the source: `ts-forward` marks every packet that came in on `tailscale0`, and `ts-postrouting` rewrites the marked ones to the pod's own address on the way out. That's Tailscale's subnet router SNAT (`--snat-subnet-routes`, on by default), the same one part 8 turned off on the cpe. Its counter stays low because NAT only sees the first packet of each connection. The operator's ingress proxy in part 12's exercise 1 does the same thing. The `sysctler` init container is here because a proxy forwards packets, and forwarding is off in a new pod's network namespace. The kubelet doesn't allow pods to set `net.ipv4.ip_forward` by default, so a privileged init container sets it.
 
 ### Exercise 4: The subnet router pod
 
-First delete the two sidecars. They accept subnet routes, and a tailnet route to the cluster's own pod network would pull their in-cluster traffic into `tailscale0`, the same risk as part 9's egress proxy:
+First delete the two sidecars. They accept subnet routes, and a tailnet route to the cluster's own pod network would pull their in-cluster traffic into `tailscale0`, the same risk as part 12's egress proxy:
 
 ```bash
 kubectl delete -f manifests/manual/sidecar.yaml -f manifests/manual/userspace.yaml
@@ -144,7 +144,7 @@ kubectl apply -f manifests/manual/subnet-router.yaml
 ts subnet-router debug prefs | grep -A3 AdvertiseRoutes
 ```
 
-Approve `bgp-lab-subnet-router`'s two routes on *Machines*. If part 9's Connector still runs, both devices now offer the same routes. Tailscale makes one of them the primary router and keeps the other as a standby, and `tailscale status --json` on the laptop shows which one has them under `PrimaryRoutes`. Delete the Connector (`kubectl delete -f manifests/operator/connector.yaml`) and the standby takes over.
+Approve `bgp-lab-subnet-router`'s two routes on *Machines*. If part 12's Connector still runs, both devices now offer the same routes. Tailscale makes one of them the primary router and keeps the other as a standby, and `tailscale status --json` on the laptop shows which one has them under `PrimaryRoutes`. Delete the Connector (`kubectl delete -f manifests/operator/connector.yaml`) and the standby takes over.
 
 From the cpe, with routes accepted (`sudo tailscale set --accept-routes`):
 
@@ -159,7 +159,7 @@ Clean up: `sudo tailscale set --accept-routes=false` on the cpe.
 
 ## Operator or by hand
 
-| | By hand (this article) | Operator (part 9) |
+| | By hand (this article) | Operator (part 12) |
 |---|---|---|
 | Auth keys | One key you create, in a Secret | Created per proxy from the OAuth client |
 | State and RBAC | A Secret per pod, a Role you write | Created by the operator |
@@ -179,9 +179,9 @@ The sidecar is the only option that keeps the client's tailnet address all the w
    kubectl delete namespace manual
    ```
 
-2. Wait 30 to 60 minutes, then check on *Machines*: `bgp-lab-sidecar`, `bgp-lab-userspace`, `bgp-lab-proxy` and `bgp-lab-subnet-router` are gone, because the key is ephemeral. Unlike the operator in part 9, nothing stays behind for good. To remove them sooner, choose *Remove* in each one's `…` menu. Do that at least for `bgp-lab-subnet-router` if you go on to part 11 within the hour: until it's gone, the tailnet still routes 10.244.0.0/16 and 10.96.0.0/16 to it, offline or not, and part 9's egress proxy would follow those routes.
+2. Wait 30 to 60 minutes, then check on *Machines*: `bgp-lab-sidecar`, `bgp-lab-userspace`, `bgp-lab-proxy` and `bgp-lab-subnet-router` are gone, because the key is ephemeral. Unlike the operator in part 12, nothing stays behind for good. To remove them sooner, choose *Remove* in each one's `…` menu. Do that at least for `bgp-lab-subnet-router` if you go on to part 14 within the hour: until it's gone, the tailnet still routes 10.244.0.0/16 and 10.96.0.0/16 to it, offline or not, and part 12's egress proxy would follow those routes.
 
-3. To remove the cluster too, follow part 9's Tear down. Without the operator installed, only its step 2 applies (`terraform destroy`).
+3. To remove the cluster too, follow part 12's Tear down. Without the operator installed, only its step 2 applies (`terraform destroy`).
 
 ## Azure and AWS equivalents
 

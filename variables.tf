@@ -113,7 +113,7 @@ variable "tailscale_auth_key" {
 }
 
 variable "grafana_cloud_logs" {
-  description = "Grafana Cloud Logs (Loki) push endpoint and user, from your stack's Loki \"Details\" page. When set, Grafana Alloy ships the FRR and Libreswan journal from both VMs there (docs/articles/12-frr-logs-grafana-cloud.md). Null leaves Alloy out."
+  description = "Grafana Cloud Logs (Loki) push endpoint and user, from your stack's Loki \"Details\" page. When set, Grafana Alloy ships the FRR and Libreswan journal from both VMs there (docs/articles/09-frr-logs-grafana-cloud.md). Null leaves Alloy out."
   type = object({
     url  = string # https://logs-prod-<n>.grafana.net/loki/api/v1/push
     user = string # numeric Loki user (tenant) ID

@@ -1,6 +1,6 @@
 ################################################################################
-# Tailscale on Kubernetes (docs/articles/09-tailscale-k8s-operator.md, 10-tailscale-k8s-without-operator.md)
-# and Calico (11-calico-bgp-kind.md).
+# Tailscale on Kubernetes (docs/articles/12-tailscale-k8s-operator.md, 13-tailscale-k8s-without-operator.md)
+# and Calico (14-calico-bgp-kind.md).
 # A local kind cluster (one control-plane node, one worker) in Docker on your machine, with
 # kindnet or Calico as the CNI, plus the Tailscale Kubernetes operator. Separate root module with its own state: it creates no
 # OCI resources. The exercises that reach the hub need the main lab with article 8 applied.
@@ -40,7 +40,7 @@ resource "kind_cluster" "lab" {
 }
 
 ################################################################################
-# Calico (article 11): the CRDs, then the Tigera operator, which installs Calico from the
+# Calico (article 14): the CRDs, then the Tigera operator, which installs Calico from the
 # Installation values below. No encapsulation: both nodes share kind's Docker network, so
 # pod routes are plain BGP routes between them.
 ################################################################################

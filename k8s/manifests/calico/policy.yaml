@@ -1,4 +1,4 @@
-# Article 11, exercise 5: only the Tailscale proxies may reach the web pods (part 9's web.yaml).
+# Article 14, exercise 5: only the Tailscale proxies may reach the web pods (part 12's web.yaml).
 # A Calico GlobalNetworkPolicy: cluster-wide, selects pods by label, and once a pod is selected
 # for Ingress, everything not allowed is denied.
 apiVersion: projectcalico.org/v3

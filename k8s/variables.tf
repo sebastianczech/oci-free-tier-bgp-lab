@@ -11,7 +11,7 @@ variable "node_image" {
 }
 
 variable "cni" {
-  description = "kindnet (kind's default CNI, articles 9 and 10) or calico (article 11). Changing it recreates the cluster."
+  description = "kindnet (kind's default CNI, articles 12 and 13) or calico (article 14). Changing it recreates the cluster."
   type        = string
   default     = "kindnet"
 
@@ -58,7 +58,7 @@ variable "service_subnet" {
 }
 
 variable "tailscale_oauth_client_id" {
-  description = "Tailscale OAuth client ID for the Kubernetes operator (docs/articles/09-tailscale-k8s-operator.md). Null leaves the operator out."
+  description = "Tailscale OAuth client ID for the Kubernetes operator (docs/articles/12-tailscale-k8s-operator.md). Null leaves the operator out."
   type        = string
   default     = null
 }

@@ -1,6 +1,6 @@
 ################################################################################
 # Optional: FRR and Libreswan logs from both VMs in one place, Grafana Cloud Logs (Loki),
-# shipped by Grafana Alloy (docs/articles/12-frr-logs-grafana-cloud.md). Off unless
+# shipped by Grafana Alloy (docs/articles/09-frr-logs-grafana-cloud.md). Off unless
 # grafana_cloud_logs is set. No OCI resources: Alloy runs on the existing VMs and pushes over
 # HTTPS through each VM's internet gateway, not through the tunnels, so logs still arrive
 # while the VPN or BGP is down.

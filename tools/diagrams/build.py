@@ -422,7 +422,7 @@ def tailscale():
 
 
 def tailscale_k8s_operator():
-    """Article 9: kind pods reach the hub through the cpe, and the cpe reaches a Service in kind."""
+    """Article 12: kind pods reach the hub through the cpe, and the cpe reaches a Service in kind."""
     d = Diagram("tailscale-k8s-operator")
     d.title(40, 0, "Tailscale on Kubernetes, with the operator", "kind ↔ WireGuard ↔ cpe ↔ IPSec ↔ hub")
     d.region(40, 90, 520, 470, "Your machine · kind")
@@ -456,7 +456,7 @@ def tailscale_k8s_operator():
 
 
 def tailscale_k8s_manual():
-    """Article 10: four ways into the cluster without the operator, all reached from the cpe."""
+    """Article 13: four ways into the cluster without the operator, all reached from the cpe."""
     d = Diagram("tailscale-k8s-manual")
     d.title(40, 0, "Tailscale in Kubernetes, by hand", "sidecar · userspace · proxy · subnet router")
     d.region(40, 90, 760, 560, "Your machine · kind · namespace manual")
@@ -480,7 +480,7 @@ def tailscale_k8s_manual():
 
 
 def calico_bgp():
-    """Article 11: Calico's pod routes go by BGP from the kind nodes to Oracle's DRG, over Tailscale."""
+    """Article 14: Calico's pod routes go by BGP from the kind nodes to Oracle's DRG, over Tailscale."""
     d = Diagram("calico-bgp")
     d.title(40, 0, "Calico on kind", "pod routes by BGP: nodes → tor → tailnet → cpe → DRG")
     d.region(40, 90, 760, 500, "Your machine · kind network")
@@ -512,7 +512,7 @@ def calico_bgp():
 
 
 def frr_logs():
-    """Article 12: Alloy on both VMs ships the FRR journal to Grafana Cloud, over HTTPS, not the tunnels."""
+    """Article 9: Alloy on both VMs ships the FRR journal to Grafana Cloud, over HTTPS, not the tunnels."""
     d = Diagram("frr-logs")
     d.title(40, 0, "FRR logs in one place", "Alloy on both VMs → Grafana Cloud Logs (Loki)")
     graf = d.icon("grafana", 750, 130, "Grafana Cloud · Loki", h=56, width=220)
@@ -546,7 +546,7 @@ def frr_logs():
 
 
 def bfd():
-    """Article 13: BFD on the cpe <-> router-1 session; the DRG sessions keep relying on the hold timer."""
+    """Article 10: BFD on the cpe <-> router-1 session; the DRG sessions keep relying on the hold timer."""
     d = Diagram("bfd")
     d.title(40, 0, "BFD: fast failure detection", "a failure in under a second instead of up to 3 minutes")
     cpe = d.icon("cpe", 150, 330, "cpe\nbgpd + bfdd", h=60)
@@ -568,7 +568,7 @@ def bfd():
 
 
 def bgp_troubleshooting():
-    """Article 14: the BGP state machine, with the lab's typical cause for each stuck state."""
+    """Article 11: the BGP state machine, with the lab's typical cause for each stuck state."""
     d = Diagram("bgp-troubleshooting")
     d.title(40, 0, "Where a BGP session gets stuck", "the state tells you which layer to check")
     states = ["Idle", "Connect /\nActive", "OpenSent /\nOpenConfirm", "Established"]

@@ -1,4 +1,4 @@
-# Article 11, exercise 4: Calico peers with an FRR "top-of-rack" router on kind's Docker network
+# Article 14, exercise 4: Calico peers with an FRR "top-of-rack" router on kind's Docker network
 # (k8s/frr/, started with docker run). Every node keeps its iBGP mesh to the other node and adds
 # one eBGP session to the router.
 apiVersion: projectcalico.org/v3

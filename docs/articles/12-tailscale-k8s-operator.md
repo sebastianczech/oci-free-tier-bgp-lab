@@ -1,6 +1,6 @@
 # Tailscale on Kubernetes with the operator: a kind cluster joins the hybrid lab
 
-*Part 9 of 14 in the OCI Always Free BGP lab series. Previous: [Remote access with a Tailscale subnet router](08-tailscale-subnet-router.md). Next: [Tailscale in Kubernetes without the operator](10-tailscale-k8s-without-operator.md).*
+*Part 12 of 14 in the OCI Always Free BGP lab series. Previous: [BGP troubleshooting](11-bgp-troubleshooting.md). Next: [Tailscale in Kubernetes without the operator](13-tailscale-k8s-without-operator.md).*
 
 **Level:** 🟡 Intermediate
 
@@ -100,7 +100,7 @@ curl -s http://$(tailscale ip -4 bgp-lab-web)
 
 From your laptop, MagicDNS resolves the short name: `curl -s http://bgp-lab-web`.
 
-The response's `RemoteAddr` is the proxy pod's address, not the cpe's 100.x.y.z. The proxy rewrites both ends: the destination to the ClusterIP, and the source to its own pod address. [Part 10](10-tailscale-k8s-without-operator.md) shows the rules that do it. Like the public LB in [part 7](07-load-balancers-hybrid.md), the app never sees the real client. Run the `curl` a few times: `Hostname` alternates between the two pods, because the ClusterIP balances behind the proxy.
+The response's `RemoteAddr` is the proxy pod's address, not the cpe's 100.x.y.z. The proxy rewrites both ends: the destination to the ClusterIP, and the source to its own pod address. [Part 13](13-tailscale-k8s-without-operator.md) shows the rules that do it. Like the public LB in [part 7](07-load-balancers-hybrid.md), the app never sees the real client. Run the `curl` a few times: `Hostname` alternates between the two pods, because the ClusterIP balances behind the proxy.
 
 The Service gets no public address. Without Tailscale, the cpe couldn't reach a cluster on your laptop at all: there's no inbound path to Docker on a home network.
 

@@ -16,9 +16,12 @@ This series uses one Terraform module, [oci-free-tier-bgp-lab](../../README.md),
 6. [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md)
 7. [Load balancers in a hybrid setup: public LB vs private NLB](07-load-balancers-hybrid.md)
 8. [Remote access to a hybrid lab: the CPE as a Tailscale subnet router](08-tailscale-subnet-router.md)
-9. [Tailscale on Kubernetes with the operator: a kind cluster joins the hybrid lab](09-tailscale-k8s-operator.md)
-10. [Tailscale in Kubernetes without the operator: sidecar, userspace, proxy, subnet router](10-tailscale-k8s-without-operator.md)
-11. [Calico on kind: BGP from the pods to Oracle, over Tailscale](11-calico-bgp-kind.md)
+9. [FRR logs in one place: Grafana Alloy and Grafana Cloud](09-frr-logs-grafana-cloud.md)
+10. [Fast failure detection with BFD](10-bfd-fast-failover.md)
+11. [BGP troubleshooting: from Idle to Established](11-bgp-troubleshooting.md)
+12. [Tailscale on Kubernetes with the operator: a kind cluster joins the hybrid lab](12-tailscale-k8s-operator.md)
+13. [Tailscale in Kubernetes without the operator: sidecar, userspace, proxy, subnet router](13-tailscale-k8s-without-operator.md)
+14. [Calico on kind: BGP from the pods to Oracle, over Tailscale](14-calico-bgp-kind.md)
 
 Every article maps the OCI pieces to their Azure and AWS equivalents, so the lessons carry over.
 

@@ -1,6 +1,6 @@
 # BGP troubleshooting: from Idle to Established
 
-*Part 14 of 14 in the OCI Always Free BGP lab series. Previous: [Fast failure detection with BFD](13-bfd-fast-failover.md). Back to the start: [A free hybrid-networking lab on Oracle Cloud](01-free-oci-hybrid-lab.md).*
+*Part 11 of 14 in the OCI Always Free BGP lab series. Previous: [Fast failure detection with BFD](10-bfd-fast-failover.md). Next: [Tailscale on Kubernetes with the operator](12-tailscale-k8s-operator.md).*
 
 **Level:** 🟡 Intermediate
 
@@ -69,14 +69,14 @@ Ask these in order, on both routers. Stop at the first question whose answer is 
 
 Two tools help at every step:
 
-- **The logs.** With `bgp log-neighbor-changes` on, bgpd logs every session change with its reason. [Part 12](12-frr-logs-grafana-cloud.md) puts the logs of both VMs in one place.
+- **The logs.** With `bgp log-neighbor-changes` on, bgpd logs every session change with its reason. [Part 9](09-frr-logs-grafana-cloud.md) puts the logs of both VMs in one place.
 - **The wire.** `sudo tcpdump -ni any tcp port 179` shows whether TCP packets leave and arrive ([part 3](03-bgp-sessions-and-policy.md), exercise 4).
 
 ## Exercises
 
 Each exercise breaks the session between the cpe and router-1 in one layer. Do the break as written, then find the cause with the five questions *before* you read the solution. Run FRR commands with `sudo vtysh`. The expected outputs come from the configs, RFC 4271 and FRR's source code (FRR 8.4); they have not been captured from a live run yet.
 
-Turn on `bgp log-neighbor-changes` on both VMs first ([part 12](12-frr-logs-grafana-cloud.md), exercise 1): it makes every exercise easier.
+Turn on `bgp log-neighbor-changes` on both VMs first ([part 9](09-frr-logs-grafana-cloud.md), exercise 1): it makes every exercise easier.
 
 ### Exercise 1: Idle
 
@@ -187,4 +187,4 @@ The method is the same in every cloud: first the session state, then the routes 
 
 * [A Border Gateway Protocol 4 (BGP-4)](https://datatracker.ietf.org/doc/html/rfc4271#section-8): RFC 4271, the BGP finite state machine and its states
 * [BGP — FRR latest documentation](https://docs.frrouting.org/en/latest/bgp.html): `bgp ebgp-requires-policy` and the `(Policy)` marker, `show bgp summary`, `show bgp neighbors`
-* [BFD — FRR latest documentation](https://docs.frrouting.org/en/latest/bfd.html): `BFD down received` and faster detection ([part 13](13-bfd-fast-failover.md))
+* [BFD — FRR latest documentation](https://docs.frrouting.org/en/latest/bfd.html): `BFD down received` and faster detection ([part 10](10-bfd-fast-failover.md))

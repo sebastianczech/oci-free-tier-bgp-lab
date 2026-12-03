@@ -1,6 +1,6 @@
 # FRR logs in one place: Grafana Alloy and Grafana Cloud
 
-*Part 12 of 14 in the OCI Always Free BGP lab series. Previous: [Calico on kind](11-calico-bgp-kind.md). Next: [Fast failure detection with BFD](13-bfd-fast-failover.md).*
+*Part 9 of 14 in the OCI Always Free BGP lab series. Previous: [Remote access with a Tailscale subnet router](08-tailscale-subnet-router.md). Next: [Fast failure detection with BFD](10-bfd-fast-failover.md).*
 
 **Level:** 🟡 Intermediate
 

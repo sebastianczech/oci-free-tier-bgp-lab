@@ -1,4 +1,4 @@
-# FRR daemons for the top-of-rack container (article 11): BGP, and staticd for the static
+# FRR daemons for the top-of-rack container (article 14): BGP, and staticd for the static
 # route to the cpe over the tailnet.
 bgpd=yes
 staticd=yes
