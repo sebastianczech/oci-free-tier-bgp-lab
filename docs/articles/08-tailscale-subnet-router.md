@@ -1,6 +1,6 @@
 # Remote access to a hybrid lab: the CPE as a Tailscale subnet router
 
-*Part 8 of 11 in the OCI Always Free BGP lab series. Previous: [Load balancers in a hybrid setup](07-load-balancers-hybrid.md). Next: [Tailscale on Kubernetes with the operator](09-tailscale-k8s-operator.md).*
+*Part 8 of 12 in the OCI Always Free BGP lab series. Previous: [Load balancers in a hybrid setup](07-load-balancers-hybrid.md). Next: [Tailscale on Kubernetes with the operator](09-tailscale-k8s-operator.md).*
 
 **Level:** 🟡 Intermediate
 

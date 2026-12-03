@@ -1,6 +1,6 @@
 # Tailscale on Kubernetes with the operator: a kind cluster joins the hybrid lab
 
-*Part 9 of 11 in the OCI Always Free BGP lab series. Previous: [Remote access with a Tailscale subnet router](08-tailscale-subnet-router.md). Next: [Tailscale in Kubernetes without the operator](10-tailscale-k8s-without-operator.md).*
+*Part 9 of 12 in the OCI Always Free BGP lab series. Previous: [Remote access with a Tailscale subnet router](08-tailscale-subnet-router.md). Next: [Tailscale in Kubernetes without the operator](10-tailscale-k8s-without-operator.md).*
 
 **Level:** 🟡 Intermediate
 

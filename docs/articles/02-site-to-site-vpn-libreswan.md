@@ -1,6 +1,6 @@
 # Site-to-Site VPN with Libreswan: route-based IPSec to a DRG
 
-*Part 2 of 11 in the OCI Always Free BGP lab series. Previous: [A free hybrid-networking lab on Oracle Cloud](01-free-oci-hybrid-lab.md). Next: [BGP sessions and policy](03-bgp-sessions-and-policy.md).*
+*Part 2 of 12 in the OCI Always Free BGP lab series. Previous: [A free hybrid-networking lab on Oracle Cloud](01-free-oci-hybrid-lab.md). Next: [BGP sessions and policy](03-bgp-sessions-and-policy.md).*
 
 **Level:** 🟡 Intermediate
 

@@ -1,0 +1,48 @@
+// Grafana Alloy on ${host}: sends the journal of ${join(", ", units)} to Grafana Cloud Logs.
+// Pushed by Terraform (terraform_data.alloy in logging.tf), which overwrites hand edits.
+
+local.file "grafana_cloud_token" {
+  filename  = "/etc/alloy/grafana-cloud.token"
+  is_secret = true
+}
+
+loki.relabel "journal" {
+  forward_to = []
+
+  // Keep only the lab's services. FRR's daemons log to syslog, which journald files under frr.service.
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    regex         = "(${join("|", units)})\\.service"
+    action        = "keep"
+  }
+  rule {
+    source_labels = ["__journal__systemd_unit"]
+    target_label  = "unit"
+  }
+  // bgpd, zebra, staticd, watchfrr; pluto for Libreswan
+  rule {
+    source_labels = ["__journal_syslog_identifier"]
+    target_label  = "daemon"
+  }
+  rule {
+    source_labels = ["__journal_priority_keyword"]
+    target_label  = "level"
+  }
+}
+
+loki.source.journal "lab" {
+  relabel_rules = loki.relabel.journal.rules
+  labels        = { job = "bgp-lab", host = "${host}" }
+  forward_to    = [loki.write.grafana_cloud.receiver]
+}
+
+loki.write "grafana_cloud" {
+  endpoint {
+    url = "${url}"
+
+    basic_auth {
+      username = "${user}"
+      password = local.file.grafana_cloud_token.content
+    }
+  }
+}

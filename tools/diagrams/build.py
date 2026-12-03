@@ -510,7 +510,41 @@ def calico_bgp():
     d.legend(40, 630, [(CONTROL, "BGP session", True), (EASTWEST, "router-1 → pod, no NAT", False)])
     return d
 
-DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual, calico_bgp]
+
+def frr_logs():
+    """Article 12: Alloy on both VMs ships the FRR journal to Grafana Cloud, over HTTPS, not the tunnels."""
+    d = Diagram("frr-logs")
+    d.title(40, 0, "FRR logs in one place", "Alloy on both VMs → Grafana Cloud Logs (Loki)")
+    graf = d.icon("grafana", 750, 130, "Grafana Cloud · Loki", h=56, width=220)
+    you = d.icon("user", 1060, 130, "you · Explore", h=48)
+    inet = d.icon("internet", 750, 290, "Internet", h=40)
+
+    d.region(20, 200, 380, 400, "Simulated on-prem")
+    igw_l = d.icon("igw", 210, 290, "IGW", h=46)
+    cpe = d.icon("cpe", 210, 480, "cpe\nFRR · Libreswan · Alloy", h=56, width=220)
+    d.region(1100, 200, 380, 400, "OCI region · hub VCN")
+    igw_r = d.icon("igw", 1290, 290, "IGW", h=46)
+    r1 = d.icon("vm", 1290, 480, "router-1\nFRR · Alloy", h=56)
+    drg = d.icon("drg", 750, 480, "DRG", h=56, width=110)
+
+    # Logs: journal -> Alloy -> HTTPS through each VM's own internet gateway
+    d.arrow([cpe.t, igw_l.b], OUTBOUND, width=3)
+    d.arrow([igw_l.r, inet.l], OUTBOUND, width=3)
+    d.arrow([r1.t, igw_r.b], OUTBOUND, width=3)
+    d.arrow([igw_r.l, inet.r], OUTBOUND, width=3)
+    d.arrow([inet.t, graf.b], OUTBOUND, width=3)
+    d.note(440, 255, "HTTPS, not the tunnels", color=OUTBOUND, size=15)
+    d.arrow([you.l, graf.r], INBOUND, width=2)
+
+    # BGP over the tunnels, for context
+    d.arrow([cpe.r, drg.l], CONTROL, label="IPSec", dashed=True, both=True)
+    d.arrow([drg.r, r1.l], CONTROL, dashed=True, both=True)
+    d.legend(40, 640, [(OUTBOUND, "journal → Loki over HTTPS", False),
+                       (INBOUND, "you → Grafana in the browser", False),
+                       (CONTROL, "BGP over the tunnels", True)])
+    return d
+
+DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual, calico_bgp, frr_logs]
 
 if __name__ == "__main__":
     wanted = set(sys.argv[1:])

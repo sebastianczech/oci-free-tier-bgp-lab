@@ -38,6 +38,7 @@ const ICONS = {
 // Logos that aren't in the OCI toolkit, downloaded from the vendor's own site (not committed either).
 const EXTERNAL = {
   tailscale: "https://tailscale.com/favicon.svg",
+  grafana: "https://grafana.com/static/img/menu/grafana2.svg",
 };
 fs.mkdirSync(OUT, { recursive: true });
 for (const [slug, url] of Object.entries(EXTERNAL)) {

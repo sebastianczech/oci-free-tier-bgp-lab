@@ -1,6 +1,6 @@
 # BGP hands-on, part 2: path selection and its limits
 
-*Part 4 of 11 in the OCI Always Free BGP lab series. Previous: [BGP sessions and policy](03-bgp-sessions-and-policy.md). Next: [ECMP across two tunnels](05-ecmp-two-tunnels.md).*
+*Part 4 of 12 in the OCI Always Free BGP lab series. Previous: [BGP sessions and policy](03-bgp-sessions-and-policy.md). Next: [ECMP across two tunnels](05-ecmp-two-tunnels.md).*
 
 **Level:** 🟠 Upper intermediate
 

@@ -1,6 +1,6 @@
 # Calico on kind: BGP from the pods to Oracle, over Tailscale
 
-*Part 11 of 11 in the OCI Always Free BGP lab series. Previous: [Tailscale in Kubernetes without the operator](10-tailscale-k8s-without-operator.md). Back to the start: [A free hybrid-networking lab on Oracle Cloud](01-free-oci-hybrid-lab.md).*
+*Part 11 of 12 in the OCI Always Free BGP lab series. Previous: [Tailscale in Kubernetes without the operator](10-tailscale-k8s-without-operator.md). Next: [FRR logs in one place](12-frr-logs-grafana-cloud.md).*
 
 **Level:** 🔴 Advanced
 

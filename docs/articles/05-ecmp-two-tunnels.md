@@ -1,6 +1,6 @@
 # ECMP across two tunnels: flow hashing, asymmetric routing, failover
 
-*Part 5 of 11 in the OCI Always Free BGP lab series. Previous: [BGP path selection and its limits](04-bgp-path-selection.md). Next: [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md).*
+*Part 5 of 12 in the OCI Always Free BGP lab series. Previous: [BGP path selection and its limits](04-bgp-path-selection.md). Next: [DRG routing and the missing Route Server](06-drg-routing-no-route-server.md).*
 
 **Level:** 🔴 Advanced
 

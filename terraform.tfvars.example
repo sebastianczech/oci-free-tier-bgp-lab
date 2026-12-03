@@ -12,3 +12,10 @@ compartment_id = "ocid1.tenancy.oc1..xxxx" # the tenancy OCID = root compartment
 # Optional: make the CPE a Tailscale subnet router (docs/articles/08-tailscale-subnet-router.md)
 # tailscale_auth_key   = "tskey-auth-xxxx" # reusable + ephemeral, from the Tailscale admin console → Settings → Keys
 # allowed_ssh_cidr     = "203.0.113.10/32" # override automatic public IPv4 detection
+
+# Optional: FRR and Libreswan logs of both VMs in Grafana Cloud (docs/articles/12-frr-logs-grafana-cloud.md)
+# grafana_cloud_logs = {
+#   url  = "https://logs-prod-<n>.grafana.net/loki/api/v1/push" # stack → Loki → Details
+#   user = "123456"                                             # numeric Loki user ID, same page
+# }
+# grafana_cloud_token = "glc_xxxx" # access policy token with the logs:write scope

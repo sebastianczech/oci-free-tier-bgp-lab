@@ -1,6 +1,6 @@
 # BGP hands-on, part 1: eBGP sessions and policy
 
-*Part 3 of 11 in the OCI Always Free BGP lab series. Previous: [Site-to-Site VPN with Libreswan](02-site-to-site-vpn-libreswan.md). Next: [BGP path selection and its limits](04-bgp-path-selection.md).*
+*Part 3 of 12 in the OCI Always Free BGP lab series. Previous: [Site-to-Site VPN with Libreswan](02-site-to-site-vpn-libreswan.md). Next: [BGP path selection and its limits](04-bgp-path-selection.md).*
 
 **Level:** 🟡 Intermediate
 

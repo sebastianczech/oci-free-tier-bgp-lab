@@ -111,3 +111,27 @@ variable "tailscale_auth_key" {
   default     = null
   sensitive   = true
 }
+
+variable "grafana_cloud_logs" {
+  description = "Grafana Cloud Logs (Loki) push endpoint and user, from your stack's Loki \"Details\" page. When set, Grafana Alloy ships the FRR and Libreswan journal from both VMs there (docs/articles/12-frr-logs-grafana-cloud.md). Null leaves Alloy out."
+  type = object({
+    url  = string # https://logs-prod-<n>.grafana.net/loki/api/v1/push
+    user = string # numeric Loki user (tenant) ID
+  })
+  default = null
+
+  validation {
+    condition = var.grafana_cloud_logs == null || (
+      can(regex("^https://[^/]+/loki/api/v1/push$", var.grafana_cloud_logs.url)) &&
+      can(regex("^[0-9]+$", var.grafana_cloud_logs.user))
+    )
+    error_message = "grafana_cloud_logs.url must be an https://…/loki/api/v1/push URL and grafana_cloud_logs.user the numeric Loki user ID."
+  }
+}
+
+variable "grafana_cloud_token" {
+  description = "Grafana Cloud access policy token with the logs:write scope (glc_...). Required when grafana_cloud_logs is set."
+  type        = string
+  default     = null
+  sensitive   = true
+}
