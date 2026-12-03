@@ -499,7 +499,7 @@ def calico_bgp():
     d.arrow([cp.r, wk.l], CONTROL, label="iBGP · AS 64512", dashed=True, both=True)
     d.arrow([cp.at("b", 4), tor.at("l", -10)], CONTROL, label="eBGP", dashed=True, both=True)
     d.arrow([wk.at("b", 4, -30), tor.at("t", 0, -6)], CONTROL, label="eBGP", dashed=True, both=True)
-    d.arrow([tor.at("r", -6), cpe.at("l", -6)], CONTROL, dashed=True, both=True)
+    d.arrow([tor.at("r", -6), cpe.at("l", -6)], CONTROL, label="eBGP multihop", dashed=True, both=True)
     d.arrow([cpe.at("r", -6), drg.at("l", -6)], CONTROL, label="eBGP", dashed=True, both=True)
     # router-1 → pod, routed all the way (amber)
     d.arrow([r1.at("l", 10), drg.at("r", 10)], EASTWEST, width=3)

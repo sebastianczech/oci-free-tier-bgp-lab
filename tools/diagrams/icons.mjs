@@ -47,7 +47,7 @@ for (const [slug, url] of Object.entries(EXTERNAL)) {
   if (!res.ok) throw new Error(`${url}: ${res.status}`);
   let svg = await res.text();
   if (!/<svg[^>]*\swidth=/.test(svg)) {
-    const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/);
+    const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].trim().split(/[\s,]+/);
     svg = svg.replace(/<svg/, `<svg width="${w}" height="${h}"`);
   }
   fs.writeFileSync(file, svg);
@@ -85,7 +85,7 @@ for (const [slug, spec] of Object.entries(ICONS)) {
     let svg = Buffer.from(b64, "base64").toString();
     // Some have only a viewBox; give them a size so they scale predictably as <img>.
     if (!/<svg[^>]*\swidth=/.test(svg)) {
-      const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].split(/\s+/);
+      const [, , w, h] = svg.match(/viewBox="([^"]+)"/)[1].trim().split(/[\s,]+/);
       svg = svg.replace(/<svg/, `<svg width="${w}" height="${h}"`);
     }
     fs.writeFileSync(path.join(OUT, `${slug}.svg`), svg);
