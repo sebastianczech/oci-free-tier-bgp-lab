@@ -74,10 +74,10 @@ export const course = {
       title: 'Access and observability',
       summary: 'Your laptop in the lab over Tailscale, and FRR logs in Grafana Cloud.',
       optional: true,
-      published: false,
+      published: true,
       lessons: [
-        { file: '08-tailscale-subnet-router.md', slug: 'tailscale-subnet-router' },
-        { file: '09-frr-logs-grafana-cloud.md', slug: 'frr-logs-grafana-cloud' },
+        { file: '08-tailscale-subnet-router.md', slug: 'tailscale-subnet-router', title: 'The cpe as a Tailscale subnet router' },
+        { file: '09-frr-logs-grafana-cloud.md', slug: 'frr-logs-grafana-cloud', title: 'FRR logs in Grafana Cloud' },
       ],
     },
     {

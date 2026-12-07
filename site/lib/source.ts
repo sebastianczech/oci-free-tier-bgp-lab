@@ -1,6 +1,7 @@
 import { llms, loader } from 'fumadocs-core/source';
 import { docsRoute } from './shared';
 import { defineDocs } from 'fumadocs-mdx/macro';
+import { applyMdxPreset } from 'fumadocs-mdx/config';
 import { metaSchema, pageSchema } from 'fumadocs-core/source/schema';
 import { z } from 'zod';
 
@@ -16,6 +17,10 @@ const docs = defineDocs({
       minutes: z.number().optional(),
       source: z.string().optional(),
       articleTitle: z.string().optional(),
+    }),
+    // The articles use languages Shiki doesn't ship (logql, alloy): show those as plain text.
+    mdxOptions: applyMdxPreset({
+      rehypeCodeOptions: { fallbackLanguage: 'plaintext' },
     }),
   },
   meta: {
