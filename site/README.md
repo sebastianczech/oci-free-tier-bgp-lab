@@ -24,6 +24,10 @@ All of it is gitignored. The course structure lives in `course.config.mjs`: set 
 
 Progress is kept in the browser's `localStorage`: no accounts, no backend.
 
+## Logo and app icons
+
+`scripts/build-icons.mjs` draws the mark (an idle peer, a link that turns from dashed to solid, an established peer) and writes the favicon, the Apple touch icon and the web app manifest icons. They are committed; run `npm run icons` after changing the design. On iPhone and iPad, *Share → Add to Home Screen* installs the site as an app; Chrome on desktop offers *Install* in the address bar.
+
 ## Cloudflare Pages
 
 | Setting | Value |

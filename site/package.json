@@ -9,7 +9,8 @@
     "prebuild": "npm run sync",
     "build": "next build",
     "start": "serve out",
-    "types:check": "npm run sync && next typegen && tsc --noEmit"
+    "types:check": "npm run sync && next typegen && tsc --noEmit",
+    "icons": "node scripts/build-icons.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -34,6 +35,7 @@
     "@types/react-dom": "^19.3.0",
     "postcss": "^8.5.34",
     "serve": "^14.2.8",
+    "sharp": "^0.35.6",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2"
   },

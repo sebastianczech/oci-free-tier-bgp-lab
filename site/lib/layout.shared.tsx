@@ -6,7 +6,8 @@ export function baseOptions(): BaseLayoutProps {
     nav: {
       title: (
         <span className="inline-flex items-center gap-2 font-semibold">
-          <span className="size-2 rounded-full bg-established shadow-[0_0_8px_var(--established)]" aria-hidden />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.svg" alt="" width={24} height={24} className="size-6" />
           {appName}
         </span>
       ),
