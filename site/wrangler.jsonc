@@ -1,0 +1,14 @@
+// Cloudflare Workers config: the course is a static site, served from out/ as Workers static assets.
+// Workers Builds runs `npm run build`, then `npx wrangler deploy` with this file (root directory: site).
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "idle-to-established",
+  "compatibility_date": "2026-12-07",
+  "assets": {
+    "directory": "./out",
+    // out/404.html for unknown paths
+    "not_found_handling": "404-page",
+    // next.config.mjs uses trailingSlash, so pages are folders with an index.html
+    "html_handling": "auto-trailing-slash"
+  }
+}

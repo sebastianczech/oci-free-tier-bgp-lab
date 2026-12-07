@@ -28,3 +28,6 @@ next-env.d.ts
 /content/docs/**/*.md
 /content/docs/**/meta.json
 /public/diagrams/
+
+# wrangler local state
+/.wrangler/
