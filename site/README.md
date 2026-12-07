@@ -1,0 +1,36 @@
+# Idle to Established: the course site
+
+The lab's article series as a course: modules, lessons, progress tracking and a quiz per module. Built with [Fumadocs](https://fumadocs.dev) on Next.js, shadcn/ui (Base UI), and exported as a static site for Cloudflare Pages.
+
+## Run locally
+
+```bash
+cd site
+npm install
+npm run dev        # http://localhost:3000
+```
+
+`npm run build` writes the static site to `out/`; `npm start` serves it.
+
+## Where the content comes from
+
+The articles in `../docs/articles` stay the only source of the lesson text. `scripts/sync-content.mjs` runs before `dev` and `build`, and generates from them:
+
+- `content/docs/<module>/<lesson>.md`: the article without its title, series line and level line, with links rewritten (lessons in the course link to each other, everything else to GitHub);
+- `content/docs/**/meta.json`: the sidebar order;
+- `public/diagrams/`: the PNGs the lessons use.
+
+All of it is gitignored. The course structure lives in `course.config.mjs`: set `published: true` on a module to add it. Each published module needs a hand-written `content/docs/<module>/index.mdx` with `<ModuleProgress module="…" />` and a `<Quiz id="…" questions={[…]} />`.
+
+Progress is kept in the browser's `localStorage`: no accounts, no backend.
+
+## Cloudflare Pages
+
+| Setting | Value |
+|---|---|
+| Root directory | `site` |
+| Build command | `npm run build` |
+| Build output directory | `out` |
+| Node version | from `.node-version` (22) |
+
+The build reads `../docs/articles` and `../diagrams`, so Pages has to build from the whole repository, which it does by default.
