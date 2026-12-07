@@ -1,0 +1,109 @@
+---
+title: Routing in the cloud
+description: ECMP over two tunnels, DRG route tables, and life without a Route Server.
+---
+
+Module 2 used BGP to pick one tunnel. This module uses both at once, and then leaves BGP behind: some routing decisions in OCI are made by DRG route tables, VCN route tables and VNIC settings that no BGP session can change. You see flows split across tunnels, replies that come back the other way, a failover that takes minutes, and a route that you have to build by hand in three places.
+
+## What you will be able to do
+
+- Explain how Linux and the DRG split traffic over two tunnels, per flow and not per packet.
+- Turn on ECMP on a DRG route table and read *Active* and *Conflict* in its route rules.
+- Explain why asymmetric routing breaks with strict `rp_filter`, and what loose mode changes.
+- Measure how long a failover takes with BGP hold timers, and what shorter timers cost.
+- Follow a packet through the three decisions in OCI (DRG route table, VCN ingress route table, VNIC) and make a loopback behind router-1 reachable with Terraform.
+
+## Before you start
+
+You need the lab with both tunnels and all BGP sessions up, and the route-maps from [module 2](/docs/bgp-fundamentals). Lesson 2 changes the Terraform code, so work in a clean checkout of the repository.
+
+## Lessons
+
+<ModuleProgress module="cloud-routing" />
+
+## Quiz
+
+Seven questions on both lessons. You pass with 6 right; your best result is kept in this browser.
+
+<Quiz
+  id="cloud-routing"
+  questions={[
+    {
+      question: "The cpe has `maximum-paths 2` and the default `net.ipv4.fib_multipath_hash_policy = 0`. It opens ten TCP connections to 10.0.1.100. Which tunnels do they use?",
+      options: [
+        "They alternate: five on `vti1`, five on `vti2`.",
+        "All ten use the same tunnel, because the default hash uses only the source and destination IP.",
+        "Each packet goes round-robin over both tunnels.",
+        "Always `vti1`, because it has the lower number.",
+      ],
+      answer: 1,
+      explanation: "Linux hashes per flow. Policy 0 uses only the IPs, so one host talking to one host always takes the same path; policy 1 adds the protocol and ports.",
+    },
+    {
+      question: "ECMP is off on the DRG route table, and both tunnels advertise the on-prem prefixes with equal AS paths. What does *Get all route rules* show?",
+      options: [
+        "Both tunnels *Active*.",
+        "One tunnel *Active*, the other *Conflict*: the DRG makes an arbitrary but stable choice.",
+        "No route, because the paths are equal.",
+        "Only the tunnel that came up first; the other route is not listed.",
+      ],
+      answer: 1,
+      explanation: "ECMP is set per DRG route table and is off by default. With ECMP on, both routes show *Active*, as long as they have the same route preference.",
+    },
+    {
+      question: "The cpe sends traffic to the hub over tunnel 1 only, the DRG uses both tunnels, and you set `rp_filter=1` on the cpe. What happens to new connections from router-1?",
+      options: [
+        "All of them work.",
+        "All of them fail.",
+        "About half fail: those whose SYN arrives on `vti2`, because the route back only uses `vti1`.",
+        "They work, but slower.",
+      ],
+      answer: 2,
+      explanation: "Strict reverse-path filtering drops a packet when the route back to its source doesn't use the interface it arrived on. Loose mode (2), or ECMP on the cpe, lets all of them through.",
+    },
+    {
+      question: "With ECMP on the cpe, you take down the tunnel your ping uses. Why does the ping stay broken for up to about 3 minutes?",
+      options: [
+        "IPSec needs 3 minutes to renegotiate.",
+        "The cpe keeps sending into that tunnel until the BGP hold timer expires and FRR removes the next hop.",
+        "The DRG waits for the IPSec SA lifetime.",
+        "Linux caches the route for 180 seconds.",
+      ],
+      answer: 1,
+      explanation: "BGP only notices a dead path when keepalives stop arriving for the hold time (180 s offered with `frr defaults traditional`). Shorter timers, such as `timers 10 30`, detect it faster but cost more keepalives.",
+    },
+    {
+      question: "Why does advertising 10.255.0.0/24 from the cpe to OCI not make router-1's loopback reachable?",
+      options: [
+        "The DRG only accepts /32 prefixes.",
+        "The DRG would learn it from the tunnel and send traffic for it straight back into the tunnel.",
+        "The FROM-OCI route-map blocks it.",
+        "The DRG rejects private address ranges.",
+      ],
+      answer: 1,
+      explanation: "The DRG needs to send that prefix towards the hub VCN, not towards on-prem. Only a static rule in the IPSec tunnels' DRG route table, with the VCN attachment as next hop, does that.",
+    },
+    {
+      question: "Which three changes make `ping -I 192.168.100.1 10.255.0.1` from the cpe work?",
+      options: [
+        "A static route on the cpe, a security list rule, and a BGP network statement on router-1.",
+        "A static rule in the IPSec tunnels' DRG route table, a rule in the VCN ingress route table targeting router-1's private IP, and `skip_source_dest_check` on router-1's VNIC.",
+        "ECMP on the DRG, a NAT gateway, and a public IP on router-1.",
+        "A second DRG attachment, a new subnet for 10.255.0.0/24, and a route-map on the cpe.",
+      ],
+      answer: 1,
+      explanation: "One change per decision: the DRG route table sends the prefix to the hub VCN, the ingress route table sends it to router-1, and the VNIC accepts traffic for an address OCI didn't assign.",
+    },
+    {
+      question: "What is still missing compared with Azure Route Server or AWS VPC Route Server?",
+      options: [
+        "Nothing, the static routes do the same.",
+        "Encryption between the DRG and router-1.",
+        "Dynamic updates: if router-1 advertised a new prefix, someone would have to add it to both route tables by hand.",
+        "Support for more than one tunnel.",
+      ],
+      answer: 2,
+      explanation: "Route Server learns the appliance's prefixes over BGP and programs them into the cloud's route tables. In OCI, only the DRG's own BGP sessions change OCI routing.",
+    },
+  ]}
+/>

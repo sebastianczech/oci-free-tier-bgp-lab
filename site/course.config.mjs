@@ -46,10 +46,10 @@ export const course = {
       slug: 'cloud-routing',
       title: 'Routing in the cloud',
       summary: 'ECMP over two tunnels, DRG route tables, and life without a Route Server.',
-      published: false,
+      published: true,
       lessons: [
-        { file: '05-ecmp-two-tunnels.md', slug: 'ecmp-two-tunnels' },
-        { file: '06-drg-routing-no-route-server.md', slug: 'drg-routing' },
+        { file: '05-ecmp-two-tunnels.md', slug: 'ecmp-two-tunnels', title: 'ECMP across two tunnels' },
+        { file: '06-drg-routing-no-route-server.md', slug: 'drg-routing', title: 'DRG routing without a Route Server' },
       ],
     },
     {
