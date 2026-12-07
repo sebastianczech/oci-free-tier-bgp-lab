@@ -63,10 +63,10 @@ export const course = {
       slug: 'reliability',
       title: 'Reliability and troubleshooting',
       summary: 'Sub-second failure detection with BFD, and getting a session from Idle to Established.',
-      published: false,
+      published: true,
       lessons: [
-        { file: '10-bfd-fast-failover.md', slug: 'bfd-fast-failover' },
-        { file: '11-bgp-troubleshooting.md', slug: 'bgp-troubleshooting' },
+        { file: '10-bfd-fast-failover.md', slug: 'bfd-fast-failover', title: 'Fast failure detection with BFD' },
+        { file: '11-bgp-troubleshooting.md', slug: 'bgp-troubleshooting', title: 'From Idle to Established' },
       ],
     },
     {
