@@ -60,6 +60,40 @@ function rewriteTarget(target) {
   return githubBlob(repoPath) + hash;
 }
 
+/**
+ * Removes the article series' table of contents (a numbered list where every item is another
+ * article or "(this article)"), and the sentence that introduces it. The course has its own
+ * navigation, and most of the list would link out to GitHub.
+ */
+function removeSeriesList(markdown) {
+  const blocks = markdown.split(/\n{2,}/);
+  const isSeriesList = (block) => {
+    const lines = block.trim().split('\n');
+    return (
+      lines.length >= 5 &&
+      lines.every((line) => /^\d+\.\s/.test(line) && (/\]\(\d{2}-[^)]+\.md\)/.test(line) || /\(this article\)/.test(line)))
+    );
+  };
+  const out = [];
+  for (const block of blocks) {
+    if (isSeriesList(block)) {
+      const intro = out.pop();
+      if (intro !== undefined) {
+        if (intro.trimEnd().endsWith(':')) {
+          // drop the last sentence ("The next parts go layer by layer:"), keep the rest
+          const kept = intro.trimEnd().replace(/(^|[.!?]\s+)[^.!?]*:$/, '$1').trim();
+          if (kept) out.push(kept);
+        } else {
+          out.push(intro);
+        }
+      }
+      continue;
+    }
+    out.push(block);
+  }
+  return out.join('\n\n');
+}
+
 /** Applies fn to the parts of a markdown document that are outside fenced code blocks. */
 function outsideCode(markdown, fn) {
   return markdown
@@ -113,7 +147,7 @@ async function buildLesson(module, lesson, order) {
     .join('\n')
     .replace(/^\n+/, '');
 
-  const rewritten = outsideCode(body, (text) =>
+  const rewritten = outsideCode(removeSeriesList(body), (text) =>
     text.replace(/(!?\[[^\]]*\])\(([^)\s]+)\)/g, (_, label, target) => `${label}(${rewriteTarget(target)})`),
   );
 

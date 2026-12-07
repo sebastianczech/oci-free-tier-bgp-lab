@@ -3,6 +3,7 @@ import type { MDXComponents } from 'mdx/types';
 import { ModuleProgress } from '@/components/course/module-progress';
 import { Quiz } from '@/components/course/quiz';
 import { BgpStates } from '@/components/course/bgp-states';
+import { ModuleCards } from '@/components/course/module-cards';
 
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -11,6 +12,7 @@ export function getMDXComponents(components?: MDXComponents) {
     ModuleProgress,
     Quiz,
     BgpStates,
+    ModuleCards,
     ...components,
   } satisfies MDXComponents;
 }

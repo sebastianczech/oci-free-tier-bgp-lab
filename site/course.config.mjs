@@ -20,15 +20,17 @@ export const course = {
       slug: 'getting-started',
       title: 'Getting started',
       summary: 'Build the free lab on Oracle Cloud and learn what each part is for.',
-      published: false,
-      lessons: [{ file: '01-free-oci-hybrid-lab.md', slug: 'free-oci-hybrid-lab' }],
+      published: true,
+      lessons: [{ file: '01-free-oci-hybrid-lab.md', slug: 'free-oci-hybrid-lab', title: 'The lab and how to deploy it' }],
     },
     {
       slug: 'the-tunnel',
       title: 'The tunnel',
       summary: 'Route-based IPSec from Libreswan to a DRG, and the iptables rule that blocks BGP.',
-      published: false,
-      lessons: [{ file: '02-site-to-site-vpn-libreswan.md', slug: 'site-to-site-vpn-libreswan' }],
+      published: true,
+      lessons: [
+        { file: '02-site-to-site-vpn-libreswan.md', slug: 'site-to-site-vpn-libreswan', title: 'Route-based IPSec with Libreswan' },
+      ],
     },
     {
       slug: 'bgp-fundamentals',
