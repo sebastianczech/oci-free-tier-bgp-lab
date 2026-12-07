@@ -56,8 +56,8 @@ export const course = {
       slug: 'services',
       title: 'Services and traffic',
       summary: 'A public load balancer and a private NLB in a hybrid setup.',
-      published: false,
-      lessons: [{ file: '07-load-balancers-hybrid.md', slug: 'load-balancers-hybrid' }],
+      published: true,
+      lessons: [{ file: '07-load-balancers-hybrid.md', slug: 'load-balancers-hybrid', title: 'Public LB vs private NLB' }],
     },
     {
       slug: 'reliability',
