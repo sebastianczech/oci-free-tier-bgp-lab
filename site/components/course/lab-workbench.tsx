@@ -1,5 +1,5 @@
 'use client';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import {
   BookOpen,
   Check,
@@ -85,6 +85,15 @@ function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) 
   );
 }
 
+const SPLIT_STORAGE_KEY = 'idle-to-established:split-left-pct';
+const DEFAULT_SPLIT_PCT = 47;
+const MIN_SPLIT_PCT = 32;
+const MAX_SPLIT_PCT = 68;
+
+function clampSplit(value: number) {
+  return Math.min(MAX_SPLIT_PCT, Math.max(MIN_SPLIT_PCT, value));
+}
+
 export type LessonHeaderMeta = {
   title: string;
   moduleNumber: number;
@@ -118,10 +127,59 @@ export function LabWorkbench({
 }) {
   const [viewMode, setViewMode] = useState<'split' | 'reader'>('split');
   const [mobilePane, setMobilePane] = useState<'lesson' | 'workbench'>('lesson');
+  const [leftPct, setLeftPct] = useState(DEFAULT_SPLIT_PCT);
+  const [draggingSplit, setDraggingSplit] = useState(false);
   const [selectedHost, setSelectedHost] = useState<LabHost | 'all'>('all');
   const [selectedConfigIdx, setSelectedConfigIdx] = useState(0);
   const [zoomDiagram, setZoomDiagram] = useState<{ src: string; alt: string } | null>(null);
   const [topologyOpen, setTopologyOpen] = useState(false);
+  const splitContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(SPLIT_STORAGE_KEY);
+      if (saved) {
+        const parsed = Number(saved);
+        if (Number.isFinite(parsed)) setLeftPct(clampSplit(parsed));
+      }
+    } catch {
+      // Ignore storage errors.
+    }
+  }, []);
+
+  function updateSplit(next: number) {
+    const clamped = clampSplit(next);
+    setLeftPct(clamped);
+    try {
+      window.localStorage.setItem(SPLIT_STORAGE_KEY, String(Math.round(clamped * 10) / 10));
+    } catch {
+      // Ignore storage errors.
+    }
+  }
+
+  function onDividerPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    setDraggingSplit(true);
+  }
+
+  function onDividerPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!draggingSplit) return;
+    const container = splitContainerRef.current;
+    if (!container) return;
+    const rect = container.getBoundingClientRect();
+    if (rect.width <= 0) return;
+    const pct = ((e.clientX - rect.left) / rect.width) * 100;
+    updateSplit(pct);
+  }
+
+  function onDividerPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+    if (!draggingSplit) return;
+    setDraggingSplit(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+  }
 
   const progress = useProgress();
   const doneExercises = progress.exercises[lessonId] ?? [];
@@ -444,11 +502,14 @@ export function LabWorkbench({
 
       {/* Main Split-Pane Grid */}
       <div
+        ref={splitContainerRef}
+        style={{ '--split-left': `${leftPct}%` } as CSSProperties}
         className={cn(
-          'grid items-start gap-6',
+          'grid items-start',
           viewMode === 'split' && hasWorkbenchData
-            ? 'lg:grid-cols-[minmax(0,47%)_minmax(0,53%)]'
-            : 'w-full max-w-5xl grid-cols-1',
+            ? 'gap-6 lg:gap-0 lg:grid-cols-[minmax(0,var(--split-left))_20px_minmax(0,calc(100%-var(--split-left)-20px))]'
+            : 'w-full max-w-5xl grid-cols-1 gap-6',
+          draggingSplit && 'select-none',
         )}
       >
         {/* LEFT PANE: Exercise Checklist + Lesson Prose */}
@@ -511,6 +572,47 @@ export function LabWorkbench({
             {children}
           </div>
         </div>
+
+        {/* DESKTOP SPLIT RESIZE HANDLE */}
+        {viewMode === 'split' && hasWorkbenchData && (
+          <div
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="Resize lesson and lab panels (double-click to reset)"
+            aria-valuenow={Math.round(leftPct)}
+            aria-valuemin={MIN_SPLIT_PCT}
+            aria-valuemax={MAX_SPLIT_PCT}
+            tabIndex={0}
+            title="Drag to resize panels · Double-click to reset"
+            onPointerDown={onDividerPointerDown}
+            onPointerMove={onDividerPointerMove}
+            onPointerUp={onDividerPointerUp}
+            onPointerCancel={onDividerPointerUp}
+            onDoubleClick={() => updateSplit(DEFAULT_SPLIT_PCT)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                updateSplit(leftPct - 2);
+              } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                updateSplit(leftPct + 2);
+              } else if (e.key === 'Home') {
+                e.preventDefault();
+                updateSplit(DEFAULT_SPLIT_PCT);
+              }
+            }}
+            className="group hidden h-full min-h-[240px] cursor-col-resize items-stretch justify-center self-stretch focus-visible:outline-none lg:flex"
+          >
+            <div
+              className={cn(
+                'my-1 w-1 rounded-full transition-colors',
+                draggingSplit
+                  ? 'bg-primary/70'
+                  : 'bg-border/60 group-hover:bg-primary/50 group-focus-visible:bg-primary',
+              )}
+            />
+          </div>
+        )}
 
         {/* RIGHT PANE: Sticky Workbench Panel */}
         {hasWorkbenchData && (

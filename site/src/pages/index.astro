@@ -6,16 +6,18 @@ import { githubUrl } from '@/lib/shared';
 import { buttonVariants } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { BgpStates } from '@/components/course/bgp-states';
+import { CourseCta } from '@/components/course/course-cta';
 import { HomeWorkbench } from '@/components/course/home-workbench';
 import { cn } from '@/lib/utils';
 
 const modules = getModules();
-const first = modules.find((m) => m.published);
+const publishedModules = modules.filter((m) => m.published);
+const lessonCount = publishedModules.reduce((sum, m) => sum + m.lessons.length, 0);
 
 const FACTS = [
   ['$0', 'Oracle Cloud Always Free'],
   ['2 VMs', 'on-prem cpe and hub router-1'],
-  ['14 lessons', 'with hands-on lab exercises'],
+  [`${lessonCount} ${lessonCount === 1 ? 'lesson' : 'lessons'}`, 'with hands-on lab exercises'],
   ['3 clouds', 'OCI, with Azure & AWS mappings'],
 ];
 ---
@@ -46,11 +48,7 @@ const FACTS = [
         </div>
 
         <div class="flex flex-wrap items-center gap-3">
-          {first && (
-            <a href={first.url} class={cn(buttonVariants({ size: 'lg' }), 'px-5')}>
-              Start the course →
-            </a>
-          )}
+          <CourseCta client:load modules={modules} />
           <a href="/docs" class={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'px-5')}>
             Course overview
           </a>

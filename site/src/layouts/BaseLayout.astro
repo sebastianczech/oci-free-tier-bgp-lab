@@ -51,11 +51,11 @@ const isDocs = currentPath.startsWith('/docs');
   </head>
   <body class="flex min-h-screen flex-col">
     <header class="sticky top-0 z-40 h-14 border-b bg-background/90 backdrop-blur-md">
-      <div class="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
-        <div class="flex items-center gap-4">
-          <a href="/" class="inline-flex items-center gap-2 font-semibold tracking-tight text-foreground">
-            <img src="/logo.svg" alt="" width="24" height="24" class="size-6" />
-            <span>{appName}</span>
+      <div class="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-2 px-3 sm:gap-3 sm:px-6">
+        <div class="flex min-w-0 items-center gap-4">
+          <a href="/" class="inline-flex min-w-0 items-center gap-2 font-semibold tracking-tight text-foreground">
+            <img src="/logo.svg" alt="" width="24" height="24" class="size-6 shrink-0" />
+            <span class="truncate text-sm sm:text-base">{appName}</span>
           </a>
           <nav aria-label="Main navigation" class="hidden items-center gap-1 sm:flex">
             <a
@@ -78,7 +78,7 @@ const isDocs = currentPath.startsWith('/docs');
           </nav>
         </div>
 
-        <div class="flex items-center gap-1.5">
+        <div class="flex shrink-0 items-center gap-1.5">
           <slot name="header-actions" />
           <SearchDialog client:idle />
           <ThemeToggle client:load />

@@ -105,6 +105,14 @@ function outsideCode(markdown, fn) {
     .join('');
 }
 
+/** Strips fenced code blocks from markdown. */
+function stripCode(markdown) {
+  return markdown
+    .split(/(^```[\s\S]*?^```)/m)
+    .filter((_, i) => i % 2 === 0)
+    .join('\n\n');
+}
+
 const plainText = (markdown) =>
   markdown
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
@@ -331,9 +339,19 @@ async function buildLesson(module, lesson, order) {
     text.replace(/(!?\[[^\]]*\])\(([^)\s]+)\)/g, (_, label, target) => `${label}(${rewriteTarget(target)})`),
   );
 
-  const firstParagraph = outsideCode(body, (text) => text)
+  const firstParagraph = stripCode(body)
     .split(/\n{2,}/)
-    .find((block) => /^[A-Za-z[]/.test(block.trim()));
+    .map((block) => block.trim())
+    .find(
+      (block) =>
+        block &&
+        !block.startsWith('#') &&
+        !block.startsWith('![') &&
+        !block.startsWith('|') &&
+        !block.startsWith('>') &&
+        !/^([-*+]|\d+\.)\s/.test(block) &&
+        plainText(block).length > 0,
+    );
   const words = body.split(/\s+/).length;
 
   const id = lessonId(module.slug, lesson.slug);

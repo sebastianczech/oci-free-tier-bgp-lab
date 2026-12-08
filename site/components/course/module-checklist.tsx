@@ -1,8 +1,9 @@
 'use client';
 import { Badge } from '@/components/ui/badge';
 import { Checkbox } from '@/components/ui/checkbox';
-import { quizPassed, quizRatio, setLessonDone, useProgress } from '@/lib/progress';
+import { quizPassed, setLessonDone, useProgress } from '@/lib/progress';
 import type { LessonInfo } from '@/lib/course';
+import { cn } from '@/lib/utils';
 import { LevelBadge } from './level-badge';
 import { ProgressBar } from './progress-bar';
 
@@ -67,8 +68,21 @@ export function ModuleChecklist({
           <a href={quizUrl} className="flex-1 font-medium hover:underline">
             Module quiz
           </a>
-          <span className={passed ? 'font-mono text-xs font-medium text-established' : 'font-mono text-xs text-muted-foreground'}>
-            {quiz ? `${quiz.score}/${quiz.total} (${Math.round(quizRatio(quiz) * 100)}%)` : 'not taken'}
+          <span
+            className={cn(
+              'font-mono text-xs',
+              passed
+                ? 'font-medium text-established'
+                : quiz
+                  ? 'font-medium text-connecting'
+                  : 'text-muted-foreground',
+            )}
+          >
+            {passed && quiz
+              ? `Established · ${quiz.score}/${quiz.total}`
+              : quiz
+                ? `Active · ${quiz.score}/${quiz.total} (need 80%)`
+                : 'not taken'}
           </span>
         </li>
       </ul>

@@ -1,7 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import CourseLayout from '../../layouts/CourseLayout.astro';
-import { getLabData, getModule, getModules } from '@/lib/course';
+import { getLabData, getModule, getModules, getPrevNext } from '@/lib/course';
 import { githubBlobUrl } from '@/lib/shared';
 import { LessonComplete } from '@/components/course/lesson-complete';
 import { LabWorkbench } from '@/components/course/lab-workbench';
@@ -35,6 +35,7 @@ const allModules = isLesson ? getModules() : [];
 
 const cleanSlug = entry.id.replace(/\/index$/, '');
 const currentPath = cleanSlug === 'index' ? '/docs' : `/docs/${cleanSlug}`;
+const { next: nextNav } = isLesson ? getPrevNext(currentPath) : {};
 const repoSourcePath = source ?? `site/content/docs/${entry.filePath ?? `${entry.id}.mdx`}`;
 const sourceGithubUrl = githubBlobUrl(repoSourcePath);
 
@@ -67,7 +68,7 @@ const mdxComponents = {
       modules={allModules}
     >
       <Content components={mdxComponents} />
-      <LessonComplete client:load lesson={lesson} />
+      <LessonComplete client:load lesson={lesson} next={nextNav} />
     </LabWorkbench>
   ) : (
     <>
