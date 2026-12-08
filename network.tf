@@ -101,7 +101,15 @@ resource "oci_core_security_list" "lb_public" {
 
   ingress_security_rules {
     source   = "0.0.0.0/0"
-    protocol = "6"
+    protocol = "6" # TCP
+    tcp_options {
+      min = 80
+      max = 80
+    }
+  }
+  egress_security_rules {
+    destination = local.nva_subnet
+    protocol    = "6" # TCP (HTTP traffic and health checks to router-1)
     tcp_options {
       min = 80
       max = 80
@@ -116,7 +124,7 @@ resource "oci_core_subnet" "lb" {
   display_name      = "${var.name_prefix}-lb"
   dns_label         = "lb"
   route_table_id    = oci_core_route_table.lb.id
-  security_list_ids = [oci_core_security_list.hub_internal.id, oci_core_security_list.lb_public.id]
+  security_list_ids = [oci_core_security_list.lb_public.id]
 }
 
 resource "oci_core_subnet" "nva" {
@@ -178,7 +186,8 @@ resource "oci_core_security_list" "onprem" {
       max = 22
     }
   }
-  # IKE and NAT-T from the OCI VPN headends (their IPs are only known after the IPSec connection exists)
+  # IKE and NAT-T from the OCI VPN headends (their IPs are only known after the IPSec connection exists;
+  # in production, narrow UDP 500/4500 to each tunnel's vpn_ip/32 via an NSG on the CPE VNIC instead)
   ingress_security_rules {
     source   = "0.0.0.0/0"
     protocol = "17" # UDP

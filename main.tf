@@ -38,4 +38,25 @@ locals {
   ]
 
   ssh_public_key = file(pathexpand(var.ssh_public_key_path))
+
+  cidr_ranges = [
+    var.hub_cidr,
+    var.onprem_cidr,
+    local.onprem_lan,
+    local.tailnet_cidr,
+  ]
+}
+
+check "cidr_no_overlap" {
+  assert {
+    condition = alltrue(flatten([
+      for i, a in local.cidr_ranges : [
+        for j, b in local.cidr_ranges :
+        cidrhost("${split("/", a)[0]}/${min(tonumber(split("/", a)[1]), tonumber(split("/", b)[1]))}", 0) !=
+        cidrhost("${split("/", b)[0]}/${min(tonumber(split("/", a)[1]), tonumber(split("/", b)[1]))}", 0)
+        if j > i
+      ]
+    ]))
+    error_message = "hub_cidr and onprem_cidr must not overlap each other, the CPE LAN (192.168.100.0/24), or the Tailscale CGNAT range (100.64.0.0/10)."
+  }
 }

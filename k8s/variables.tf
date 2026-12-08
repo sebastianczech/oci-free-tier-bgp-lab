@@ -28,7 +28,7 @@ variable "calico_version" {
 }
 
 variable "pod_subnet" {
-  description = "Pod CIDR. Must not overlap the OCI lab's ranges (10.0.0.0/16, 172.16.0.0/16, 192.168.100.0/24) or the tailnet (100.64.0.0/10)."
+  description = "Pod CIDR. Must not overlap service_subnet, the OCI lab's ranges (10.0.0.0/16, 172.16.0.0/16, 192.168.100.0/24), the tailnet (100.64.0.0/10), or kind's Docker network (172.18.0.0/16). Changing the default also requires updating hardcoded prefixes in k8s/manifests/operator/connector.yaml, k8s/manifests/manual/subnet-router.yaml, k8s/manifests/calico/bgp.yaml, and k8s/frr/frr.conf."
   type        = string
   default     = "10.244.0.0/16"
 
@@ -36,14 +36,18 @@ variable "pod_subnet" {
     condition = (
       can(cidrnetmask(var.pod_subnet)) &&
       tonumber(split("/", var.pod_subnet)[1]) <= 24 &&
-      !contains(["10.0.0.0/16", "172.16.0.0/16", "192.168.100.0/24", "100.64.0.0/10"], var.pod_subnet)
+      alltrue([
+        for reserved in ["10.0.0.0/16", "172.16.0.0/16", "192.168.100.0/24", "100.64.0.0/10", "172.18.0.0/16"] :
+        cidrhost("${split("/", var.pod_subnet)[0]}/${min(tonumber(split("/", var.pod_subnet)[1]), tonumber(split("/", reserved)[1]))}", 0) !=
+        cidrhost("${split("/", reserved)[0]}/${min(tonumber(split("/", var.pod_subnet)[1]), tonumber(split("/", reserved)[1]))}", 0)
+      ])
     )
-    error_message = "pod_subnet must be an IPv4 CIDR with prefix /24 or shorter and must not match the OCI lab or tailnet ranges."
+    error_message = "pod_subnet must be an IPv4 CIDR with prefix /24 or shorter and must not overlap the OCI lab (10.0.0.0/16, 172.16.0.0/16, 192.168.100.0/24), tailnet (100.64.0.0/10), or kind Docker (172.18.0.0/16) ranges."
   }
 }
 
 variable "service_subnet" {
-  description = "Service (ClusterIP) CIDR. Same rule as pod_subnet."
+  description = "Service (ClusterIP) CIDR. Must not overlap pod_subnet, the OCI lab's ranges, the tailnet (100.64.0.0/10), or kind's Docker network (172.18.0.0/16). Changing the default also requires updating hardcoded prefixes in k8s/manifests/operator/connector.yaml, k8s/manifests/manual/subnet-router.yaml, k8s/manifests/manual/proxy.yaml (10.96.0.80), k8s/manifests/calico/bgp.yaml, and k8s/frr/frr.conf."
   type        = string
   default     = "10.96.0.0/16"
 
@@ -51,9 +55,13 @@ variable "service_subnet" {
     condition = (
       can(cidrnetmask(var.service_subnet)) &&
       tonumber(split("/", var.service_subnet)[1]) <= 24 &&
-      !contains(["10.0.0.0/16", "172.16.0.0/16", "192.168.100.0/24", "100.64.0.0/10"], var.service_subnet)
+      alltrue([
+        for reserved in ["10.0.0.0/16", "172.16.0.0/16", "192.168.100.0/24", "100.64.0.0/10", "172.18.0.0/16"] :
+        cidrhost("${split("/", var.service_subnet)[0]}/${min(tonumber(split("/", var.service_subnet)[1]), tonumber(split("/", reserved)[1]))}", 0) !=
+        cidrhost("${split("/", reserved)[0]}/${min(tonumber(split("/", var.service_subnet)[1]), tonumber(split("/", reserved)[1]))}", 0)
+      ])
     )
-    error_message = "service_subnet must be an IPv4 CIDR with prefix /24 or shorter and must not match the OCI lab or tailnet ranges."
+    error_message = "service_subnet must be an IPv4 CIDR with prefix /24 or shorter and must not overlap the OCI lab (10.0.0.0/16, 172.16.0.0/16, 192.168.100.0/24), tailnet (100.64.0.0/10), or kind Docker (172.18.0.0/16) ranges."
   }
 }
 

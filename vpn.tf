@@ -89,9 +89,9 @@ locals {
     })]
   })
 
-  cpe_ipsec_secrets = join("\n", [for i, t in oci_core_ipsec_connection_tunnel_management.onprem :
+  cpe_ipsec_secrets = "${join("\n", [for i, t in oci_core_ipsec_connection_tunnel_management.onprem :
     "${oci_core_instance.cpe.public_ip} ${t.vpn_ip} : PSK \"${random_password.psk[i].result}\""
-  ])
+  ])}\n"
 
   cpe_frr_conf = templatefile("${path.module}/templates/cpe-frr.conf.tftpl", {
     cpe_ip      = local.ip.cpe

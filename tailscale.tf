@@ -18,7 +18,8 @@ locals {
     # rule rewrites tailnet sources to the CPE's own IP instead.
     "sudo iptables -t nat -C POSTROUTING -s ${local.tailnet_cidr} -o vti+ -j SNAT --to-source ${local.ip.cpe} 2>/dev/null || sudo iptables -t nat -A POSTROUTING -s ${local.tailnet_cidr} -o vti+ -j SNAT --to-source ${local.ip.cpe}",
     "sudo netfilter-persistent save",
-    "command -v tailscale > /dev/null || curl -fsSL https://tailscale.com/install.sh | sudo sh",
+    # Wait for apt/dpkg locks (e.g. unattended-upgrades) and retry once or twice in case a background apt job grabs the lock in between.
+    "if ! command -v tailscale > /dev/null; then for i in 1 2 3; do sudo apt-get -o DPkg::Lock::Timeout=300 check > /dev/null && curl -fsSL https://tailscale.com/install.sh | sudo sh && break; [ \"$i\" -eq 3 ] && exit 1; sleep 10; done; fi",
     join(" ", [
       "sudo tailscale up --reset --auth-key=file:/tmp/tailscale.key",
       "--hostname=${var.name_prefix}-cpe",

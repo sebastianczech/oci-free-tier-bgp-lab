@@ -10,6 +10,29 @@ locals {
   operator_enabled  = nonsensitive(var.tailscale_oauth_client_secret != null)
   operator_hostname = "${var.cluster_name}-k8s-operator"
   calico            = var.cni == "calico"
+  cidr_ranges = [
+    var.pod_subnet,
+    var.service_subnet,
+    "10.0.0.0/16",      # OCI hub VCN
+    "172.16.0.0/16",    # OCI on-prem VCN
+    "192.168.100.0/24", # CPE loopback LAN
+    "100.64.0.0/10",    # Tailscale tailnet (CGNAT)
+    "172.18.0.0/16",    # kind's default Docker bridge network
+  ]
+}
+
+check "cidr_no_overlap" {
+  assert {
+    condition = alltrue(flatten([
+      for i, a in local.cidr_ranges : [
+        for j, b in local.cidr_ranges :
+        cidrhost("${split("/", a)[0]}/${min(tonumber(split("/", a)[1]), tonumber(split("/", b)[1]))}", 0) !=
+        cidrhost("${split("/", b)[0]}/${min(tonumber(split("/", a)[1]), tonumber(split("/", b)[1]))}", 0)
+        if j > i
+      ]
+    ]))
+    error_message = "pod_subnet and service_subnet must not overlap each other or the OCI lab, tailnet, and kind Docker CIDR ranges."
+  }
 }
 
 resource "kind_cluster" "lab" {

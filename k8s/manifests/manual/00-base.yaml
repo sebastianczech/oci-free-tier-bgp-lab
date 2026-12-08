@@ -1,5 +1,5 @@
 # Article 13: Tailscale in Kubernetes without the operator. Based on Tailscale's docs/k8s examples.
-# Everything lives in its own namespace, apart from the operator's objects from article 9.
+# Everything lives in its own namespace, apart from the operator's objects from article 12.
 # The auth key Secret (tailscale-auth) is created by hand, so the key never lands in a file.
 apiVersion: v1
 kind: Namespace
