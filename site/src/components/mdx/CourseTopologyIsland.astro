@@ -1,0 +1,10 @@
+---
+import { getModules } from '@/lib/course';
+import { TopologyMap } from '@/components/course/topology-map';
+
+interface Props {
+  className?: string;
+}
+---
+
+<TopologyMap client:load modules={getModules()} className={Astro.props.className} />

@@ -1,0 +1,13 @@
+---
+import { getModule } from '@/lib/course';
+import { ModuleChecklist } from '@/components/course/module-checklist';
+
+interface Props {
+  module: string;
+}
+
+const info = getModule(Astro.props.module);
+if (!info) throw new Error(`ModuleProgress: unknown module "${Astro.props.module}"`);
+---
+
+<ModuleChecklist client:load lessons={info.lessons} quizId={info.quizId} quizUrl={info.quizUrl} />

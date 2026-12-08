@@ -1,0 +1,93 @@
+---
+import '@fontsource/geist/400.css';
+import '@fontsource/geist/500.css';
+import '@fontsource/geist/600.css';
+import '@fontsource/geist/700.css';
+import '@fontsource/jetbrains-mono/400.css';
+import '@fontsource/jetbrains-mono/500.css';
+import '@fontsource/jetbrains-mono/600.css';
+import '@fontsource/jetbrains-mono/700.css';
+import '../styles/global.css';
+
+import { appName, githubUrl } from '@/lib/shared';
+import { course } from '@/course.config.mjs';
+import { SearchDialog } from '@/components/course/search-dialog';
+import { ThemeToggle } from '@/components/course/theme-toggle';
+
+interface Props {
+  title?: string;
+  description?: string;
+  currentPath?: string;
+}
+
+const { title, description = course.tagline, currentPath = Astro.url.pathname } = Astro.props;
+const fullTitle = title ? `${title} · ${appName}` : appName;
+const isDocs = currentPath.startsWith('/docs');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{fullTitle}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#f8f7f2" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#141921" media="(prefers-color-scheme: dark)" />
+    <meta name="apple-mobile-web-app-title" content="Idle → Est." />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <script is:inline>
+      (() => {
+        try {
+          if (localStorage.getItem('theme') === 'dark') {
+            document.documentElement.classList.add('dark');
+          }
+        } catch {}
+      })();
+    </script>
+  </head>
+  <body class="flex min-h-screen flex-col">
+    <header class="sticky top-0 z-40 h-14 border-b bg-background/90 backdrop-blur-md">
+      <div class="mx-auto flex h-full max-w-[1600px] items-center justify-between gap-3 px-4 sm:px-6">
+        <div class="flex items-center gap-4">
+          <a href="/" class="inline-flex items-center gap-2 font-semibold tracking-tight text-foreground">
+            <img src="/logo.svg" alt="" width="24" height="24" class="size-6" />
+            <span>{appName}</span>
+          </a>
+          <nav aria-label="Main navigation" class="hidden items-center gap-1 sm:flex">
+            <a
+              href="/docs"
+              class:list={[
+                'rounded-md px-2.5 py-1.5 text-sm transition-colors',
+                isDocs ? 'bg-accent font-medium text-accent-foreground' : 'text-muted-foreground hover:text-foreground',
+              ]}
+            >
+              Course
+            </a>
+            <a
+              href={githubUrl}
+              target="_blank"
+              rel="noreferrer"
+              class="rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+            >
+              GitHub
+            </a>
+          </nav>
+        </div>
+
+        <div class="flex items-center gap-1.5">
+          <slot name="header-actions" />
+          <SearchDialog client:idle />
+          <ThemeToggle client:load />
+        </div>
+      </div>
+    </header>
+
+    <div class="flex-1">
+      <slot />
+    </div>
+  </body>
+</html>

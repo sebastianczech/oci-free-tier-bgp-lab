@@ -1,0 +1,21 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
+---
+
+<BaseLayout title="Page not found" currentPath="/404">
+  <main class="mx-auto flex max-w-2xl flex-col items-center gap-5 px-6 py-24 text-center">
+    <span class="rounded-md border border-dashed px-3 py-1 font-mono text-xs text-muted-foreground">
+      State: Idle · 404 Route Not Found
+    </span>
+    <h1 class="text-3xl font-bold tracking-tight">No route to this destination</h1>
+    <p class="text-sm text-muted-foreground">
+      The page you requested is not in the routing table. Head back to the course home or overview.
+    </p>
+    <div class="flex flex-wrap items-center justify-center gap-3">
+      <a href="/" class={cn(buttonVariants())}>Back to home</a>
+      <a href="/docs" class={cn(buttonVariants({ variant: 'outline' }))}>Course overview</a>
+    </div>
+  </main>
+</BaseLayout>

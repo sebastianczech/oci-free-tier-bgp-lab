@@ -1,0 +1,9 @@
+---
+import { BgpStates } from '@/components/course/bgp-states';
+
+interface Props {
+  className?: string;
+}
+---
+
+<BgpStates client:load className={Astro.props.className} />

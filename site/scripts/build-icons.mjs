@@ -3,9 +3,9 @@
 //
 //   brand/logo.svg            the mark on a rounded tile, for docs and social use
 //   public/logo.svg           the same, served for the header
-//   app/icon.svg              favicon for desktop browsers (Next.js metadata file)
-//   app/favicon.ico           16/32/48 px fallback for older browsers
-//   app/apple-icon.png        180 px, full-bleed: iOS and iPadOS round the corners themselves
+//   public/icon.svg           favicon for desktop browsers
+//   public/favicon.ico        16/32/48 px fallback for older browsers
+//   public/apple-touch-icon.png  180 px, full-bleed: iOS and iPadOS round the corners themselves
 //   public/icon-192.png       web app manifest, "any"
 //   public/icon-512.png       web app manifest, "any"
 //   public/icon-maskable-512.png  web app manifest, "maskable": the mark inside the 80% safe zone
@@ -112,14 +112,14 @@ const maskable = markSvg({ rounded: false, scale: 0.7 });
 await mkdir(out('brand'), { recursive: true });
 await writeFile(out('brand/logo.svg'), rounded);
 await writeFile(out('public/logo.svg'), rounded);
-await writeFile(out('app/icon.svg'), roundedSmall);
+await writeFile(out('public/icon.svg'), roundedSmall);
 await writeFile(
-  out('app/favicon.ico'),
+  out('public/favicon.ico'),
   ico(await Promise.all([16, 32, 48].map(async (size) => ({ size, data: await png(roundedSmall, size) })))),
 );
-await writeFile(out('app/apple-icon.png'), await png(square, 180));
+await writeFile(out('public/apple-touch-icon.png'), await png(square, 180));
 await writeFile(out('public/icon-192.png'), await png(square, 192));
 await writeFile(out('public/icon-512.png'), await png(square, 512));
 await writeFile(out('public/icon-maskable-512.png'), await png(maskable, 512));
 
-console.log('build-icons: wrote brand/logo.svg, public/logo.svg, app/icon.svg, app/favicon.ico, app/apple-icon.png, public/icon-*.png');
+console.log('build-icons: wrote brand/logo.svg, public/logo.svg, public/icon.svg, public/favicon.ico, public/apple-touch-icon.png, public/icon-*.png');

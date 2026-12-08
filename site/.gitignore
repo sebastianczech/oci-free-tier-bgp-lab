@@ -1,14 +1,13 @@
 # deps
 /node_modules
 
-# generated content
+# generated content & build artifacts
+.astro
 .source
-
-# test & build
-/coverage
-/.next/
+/dist/
 /out/
 /build
+/coverage
 *.tsbuildinfo
 
 # misc
@@ -19,11 +18,8 @@
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
-
-# others
 .env*.local
-.vercel
-next-env.d.ts
+
 # generated from ../docs/articles and ../diagrams by scripts/sync-content.mjs
 /content/docs/**/*.md
 /content/docs/**/meta.json

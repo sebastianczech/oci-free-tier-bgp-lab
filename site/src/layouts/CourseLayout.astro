@@ -1,0 +1,66 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { getModules, getPrevNext } from '@/lib/course';
+import { CourseSidebar, MobileCourseMenu } from '@/components/course/course-sidebar';
+
+interface Props {
+  title: string;
+  description?: string;
+  currentPath?: string;
+  wide?: boolean;
+}
+
+const { title, description, currentPath = Astro.url.pathname, wide = false } = Astro.props;
+const modules = getModules();
+const { prev, next } = getPrevNext(currentPath);
+---
+
+<BaseLayout title={title} description={description} currentPath={currentPath}>
+  <MobileCourseMenu slot="header-actions" client:load modules={modules} currentPath={currentPath} />
+
+  <div class="mx-auto flex w-full max-w-[1600px] items-start">
+    {/* Desktop persistent sidebar */}
+    <aside
+      aria-label="Course sidebar"
+      class="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 overflow-y-auto border-r bg-sidebar/70 p-4 lg:block"
+    >
+      <CourseSidebar client:load modules={modules} currentPath={currentPath} />
+    </aside>
+
+    {/* Main course area — unconstrained when `wide` (Split-Pane Lab IDE), readable width otherwise */}
+    <main class="min-w-0 flex-1 px-4 py-8 sm:px-6 lg:px-8" data-pagefind-body>
+      <div class:list={['mx-auto flex flex-col gap-6', wide ? 'max-w-[1260px]' : 'max-w-3xl']}>
+        <slot />
+
+        {(prev || next) && (
+          <nav
+            aria-label="Lesson navigation"
+            class="mt-8 grid gap-3 border-t pt-6 sm:grid-cols-2"
+            data-pagefind-ignore
+          >
+            {prev ? (
+              <a
+                href={prev.url}
+                class="group flex flex-col gap-1 rounded-xl border bg-card p-4 transition-colors hover:border-primary/40"
+              >
+                <span class="font-mono text-[11px] text-muted-foreground">← Previous</span>
+                <span class="text-sm font-medium text-foreground group-hover:text-primary">{prev.title}</span>
+              </a>
+            ) : (
+              <div />
+            )}
+            {next && (
+              <a
+                href={next.url}
+                class="group flex flex-col items-end gap-1 rounded-xl border bg-card p-4 text-right transition-colors hover:border-primary/40"
+              >
+                <span class="font-mono text-[11px] text-muted-foreground">Next →</span>
+                <span class="text-sm font-medium text-foreground group-hover:text-primary">{next.title}</span>
+              </a>
+            )}
+          </nav>
+        )}
+      </div>
+    </main>
+  </div>
+</BaseLayout>

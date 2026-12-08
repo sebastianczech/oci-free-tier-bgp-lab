@@ -1,0 +1,12 @@
+---
+import { Quiz, type QuizQuestion } from '@/components/course/quiz';
+
+interface Props {
+  id: string;
+  questions: QuizQuestion[];
+}
+
+const { id, questions } = Astro.props;
+---
+
+<Quiz client:load id={id} questions={questions} />

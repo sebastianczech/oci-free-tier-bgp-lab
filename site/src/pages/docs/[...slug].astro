@@ -1,0 +1,93 @@
+---
+import { getCollection, render } from 'astro:content';
+import CourseLayout from '../../layouts/CourseLayout.astro';
+import { getLabData, getModule, getModules } from '@/lib/course';
+import { githubBlobUrl } from '@/lib/shared';
+import { LessonComplete } from '@/components/course/lesson-complete';
+import { LabWorkbench } from '@/components/course/lab-workbench';
+import QuizIsland from '../../components/mdx/QuizIsland.astro';
+import ModuleProgressIsland from '../../components/mdx/ModuleProgressIsland.astro';
+import BgpStatesIsland from '../../components/mdx/BgpStatesIsland.astro';
+import ModuleCardsIsland from '../../components/mdx/ModuleCardsIsland.astro';
+import CourseTopologyIsland from '../../components/mdx/CourseTopologyIsland.astro';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('docs');
+  return entries.map((entry) => {
+    const cleanId = entry.id.replace(/\/index$/, '');
+    const slug = cleanId === 'index' ? undefined : cleanId;
+    return {
+      params: { slug },
+      props: { entry },
+    };
+  });
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+
+const { title, description, lesson, module: moduleSlug, order, level, minutes, labMinutes, source } =
+  entry.data;
+const module = moduleSlug ? getModule(moduleSlug) : undefined;
+const isLesson = Boolean(lesson);
+const labData = lesson ? getLabData(lesson) : undefined;
+const allModules = isLesson ? getModules() : [];
+
+const cleanSlug = entry.id.replace(/\/index$/, '');
+const currentPath = cleanSlug === 'index' ? '/docs' : `/docs/${cleanSlug}`;
+const repoSourcePath = source ?? `site/content/docs/${entry.filePath ?? `${entry.id}.mdx`}`;
+const sourceGithubUrl = githubBlobUrl(repoSourcePath);
+
+const mdxComponents = {
+  Quiz: QuizIsland,
+  ModuleProgress: ModuleProgressIsland,
+  BgpStates: BgpStatesIsland,
+  ModuleCards: ModuleCardsIsland,
+  CourseTopologyMap: CourseTopologyIsland,
+};
+---
+
+<CourseLayout title={title} description={description} currentPath={currentPath} wide={isLesson}>
+  {isLesson && lesson && module && labData ? (
+    <LabWorkbench
+      client:load
+      lessonId={lesson}
+      header={{
+        title,
+        moduleNumber: module.number,
+        moduleUrl: module.url,
+        order: order ?? 1,
+        lessonCount: module.lessons.length,
+        level,
+        minutes,
+        labMinutes,
+        githubUrl: sourceGithubUrl,
+      }}
+      labData={labData}
+      modules={allModules}
+    >
+      <Content components={mdxComponents} />
+      <LessonComplete client:load lesson={lesson} />
+    </LabWorkbench>
+  ) : (
+    <>
+      <header class="flex flex-col gap-3 border-b pb-5">
+        <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">{title}</h1>
+        {description && <p class="text-base text-muted-foreground">{description}</p>}
+        <div class="flex flex-wrap items-center gap-3 pt-1 text-xs text-muted-foreground" data-pagefind-ignore>
+          <a
+            href={sourceGithubUrl}
+            target="_blank"
+            rel="noreferrer"
+            class="inline-flex items-center gap-1 hover:text-foreground hover:underline"
+          >
+            View source on GitHub ↗
+          </a>
+        </div>
+      </header>
+      <div class="prose max-w-none">
+        <Content components={mdxComponents} />
+      </div>
+    </>
+  )}
+</CourseLayout>
