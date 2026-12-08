@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { BgpStates } from '@/components/course/bgp-states';
 import { ProgressBar } from '@/components/course/progress-bar';
 import { cn } from '@/lib/utils';
+import { TerminalWindow } from '@/components/course/terminal-window';
 
 const FACTS = [
   ['$0', 'Oracle Cloud Always Free'],
@@ -23,39 +24,55 @@ export default function HomePage() {
 
   return (
     <main className="mx-auto flex w-full max-w-5xl flex-col gap-16 px-6 py-16">
-      <section className="flex flex-col items-center gap-6 text-center">
-        <BgpStates />
-        <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">{course.name}</h1>
-        <p className="max-w-2xl text-lg text-muted-foreground">
-          {course.tagline}. Build a hybrid network on Oracle Cloud's free tier, then bring up, break and
-          fix its BGP sessions, with FRR, Libreswan and plain Linux.
-        </p>
-        <div className="flex flex-wrap justify-center gap-3">
-          {first && (
-            <Link href={first.url} className={cn(buttonVariants({ size: 'lg' }), 'px-4')}>
-              Start the course
-              <ArrowRight />
-            </Link>
-          )}
-          <a href={githubUrl} className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'px-4')}>
-            The lab on GitHub
-          </a>
-        </div>
-      </section>
-
-      <section className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-        {FACTS.map(([value, label]) => (
-          <div key={label} className="rounded-xl border bg-card p-4">
-            <p className="font-mono text-2xl font-semibold">{value}</p>
-            <p className="text-sm text-muted-foreground">{label}</p>
+      <TerminalWindow title="student@lab: ~/course">
+        <div className="flex flex-col gap-6 font-mono">
+          <p className="text-sm text-muted-foreground">
+            <span className="text-primary">$</span> ./idle-to-established --start
+          </p>
+          <BgpStates className="justify-start" />
+          <h1 className="text-4xl font-bold tracking-tight sm:text-6xl">
+            {course.name}
+            <span className="terminal-cursor" aria-hidden />
+          </h1>
+          <p className="max-w-2xl font-sans text-lg text-muted-foreground">
+            {course.tagline}. Build a hybrid network on Oracle Cloud's free tier, then bring up, break and
+            fix its BGP sessions, with FRR, Libreswan and plain Linux.
+          </p>
+          <div className="flex flex-wrap gap-3">
+            {first && (
+              <Link href={first.url} className={cn(buttonVariants({ size: 'lg' }), 'px-4')}>
+                $ start the course
+                <ArrowRight />
+              </Link>
+            )}
+            <a href={githubUrl} className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'px-4')}>
+              git clone the lab
+            </a>
           </div>
-        ))}
+        </div>
+      </TerminalWindow>
+
+      <section className="flex flex-col gap-3 font-mono text-sm">
+        <p className="text-muted-foreground">
+          <span className="text-primary">$</span> cat lab.facts
+        </p>
+        <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+          {FACTS.map(([value, label]) => (
+            <div key={label} className="rounded-md border bg-card p-4">
+              <dt className="text-2xl font-semibold text-primary">{value}</dt>
+              <dd className="text-xs text-muted-foreground">{label}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="flex flex-col gap-6">
-        <div>
-          <h2 className="text-2xl font-semibold tracking-tight">Modules</h2>
-          <p className="text-muted-foreground">One layer of the lab per module, in the order you build it.</p>
+        <div className="font-mono">
+          <p className="text-sm text-muted-foreground">
+            <span className="text-primary">$</span> ls ~/course
+          </p>
+          <h2 className="mt-2 text-2xl font-semibold tracking-tight">Modules</h2>
+          <p className="font-sans text-muted-foreground">One layer of the lab per module, in the order you build it.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           {modules.map((module) => {
@@ -68,14 +85,14 @@ export default function HomePage() {
               >
                 <CardHeader>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-sm text-muted-foreground">
-                      {String(module.number).padStart(2, '0')}
+                    <span className="font-mono text-xs text-muted-foreground">
+                      ~/{String(module.number).padStart(2, '0')}-{module.slug}/
                     </span>
                     {module.optional && <Badge variant="outline">Optional</Badge>}
                     {!module.published && <Badge variant="secondary">Coming soon</Badge>}
                   </div>
                   <CardTitle className="text-lg">{module.title}</CardTitle>
-                  <CardDescription>{module.summary}</CardDescription>
+                  <CardDescription className="font-sans">{module.summary}</CardDescription>
                 </CardHeader>
                 <CardContent className="mt-auto text-xs text-muted-foreground">
                   {module.published ? (

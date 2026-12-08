@@ -32,6 +32,10 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
 
   return (
     <DocsPage toc={toc} full={page.data.full}>
+      <p className="font-mono text-sm text-muted-foreground" aria-hidden>
+        <span className="text-primary">student@lab</span>:<span className="text-connecting">~/course</span>$ cat{' '}
+        {page.path}
+      </p>
       {lesson && module && (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
           <span>
@@ -46,7 +50,10 @@ export default async function Page(props: PageProps<'/docs/[[...slug]]'>) {
           )}
         </div>
       )}
-      <DocsTitle>{page.data.title}</DocsTitle>
+      <DocsTitle>
+        {page.data.title}
+        <span className="terminal-cursor" aria-hidden />
+      </DocsTitle>
       {/* A lesson's description is its first paragraph, so it is only used for metadata and search. */}
       {!lesson && <DocsDescription className="mb-0">{page.data.description}</DocsDescription>}
       <div className="flex flex-row gap-2 items-center border-b pb-6">
