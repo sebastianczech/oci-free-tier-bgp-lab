@@ -48,7 +48,7 @@ If you set up Grafana Cloud logging ([FRR logs in Grafana Cloud](09-frr-logs-gra
 
 ## Exercises
 
-Run FRR commands with `sudo vtysh` (or `sudo vtysh -c "<command>"`). Do exercise 1 before exercise 2: it gives you the number to compare with. The expected outputs come from the configs, FRR's documentation and its source code (FRR 8.4, check yours with `show version`); they have not been captured from a live run yet.
+Run FRR commands with `sudo vtysh` (or `sudo vtysh -c "<command>"`). Do exercise 1 before exercise 2: it gives you the number to compare with. The sample outputs below were captured from a live run on FRR 8.4.4.
 
 ### Exercise 1: A silent failure without BFD
 
@@ -100,10 +100,17 @@ Check the BFD session:
 
 ```
 show bfd peers brief
-show bfd peer 10.0.1.11
+show bfd peer 10.0.1.11 multihop local-address 172.16.0.10
 ```
 
-On the cpe, the peer 10.0.1.11 has the local address 172.16.0.10, status `up`, and is marked as multihop. The detailed view shows the timers both sides agreed on and a detection timeout of 900 ms.
+```text
+Session count: 1
+SessionId  LocalAddress                             PeerAddress                             Status
+=========  ============                             ===========                             ======
+3416952695 172.16.0.10                              10.0.1.11                               up
+```
+
+On the cpe, the peer 10.0.1.11 has the local address 172.16.0.10, status `up`, and is marked as multihop (note that `show bfd peer` requires `multihop local-address ...` for multihop sessions; `show bfd peers` lists every session in detail without extra arguments).
 
 Now repeat the failure from exercise 1 on router-1:
 
@@ -112,9 +119,16 @@ sudo iptables -I INPUT 1 -s 172.16.0.10 -j DROP
 date
 ```
 
-This time the session goes down within about a second. `show bgp neighbors 172.16.0.10` on router-1 shows `BFD down received` on its `Last reset` line, and the log has `ADJCHANGE ... Down BFD down received`. Compare the time with exercise 1.
+This time the session goes down within a second. `show bgp neighbors 172.16.0.10` on router-1 shows `Notification sent (Cease/BFD Down)` on its `Last reset` line, and the logs show both sides dropping within the same second:
 
-The cpe still receives router-1's BFD packets, because only router-1's input is blocked. It goes down too, because a BFD packet also carries the sender's state: router-1 reports `down`, and the cpe follows.
+```text
+Dec 08 20:49:52 router-1 bgpd[4065]: [PXVXG-TFNNT] %ADJCHANGE: neighbor 172.16.0.10(cpe) in vrf default Down BGP Notification send
+Dec 08 20:49:52 cpe bgpd[6938]: [PXVXG-TFNNT] %ADJCHANGE: neighbor 10.0.1.11(router-1) in vrf default Down BGP Notification received
+```
+
+Compare the time with exercise 1.
+
+The cpe still receives router-1's traffic because only router-1's input is blocked: router-1's bfdd detects the timeout, notifies bgpd, and router-1 sends a BGP Cease/BFD Down NOTIFICATION to the cpe so both sides close the session together.
 
 Clean up: `sudo iptables -D INPUT -s 172.16.0.10 -j DROP` on router-1. Keep BFD on for exercises 3 and 4.
 
@@ -130,6 +144,15 @@ end
 show bfd peers brief
 ```
 
+```text
+Session count: 3
+SessionId  LocalAddress                             PeerAddress                             Status
+=========  ============                             ===========                             ======
+79456767   169.254.22.2                             169.254.22.1                            down
+3416952695 172.16.0.10                              10.0.1.11                               up
+1069449551 169.254.21.2                             169.254.21.1                            down
+```
+
 Two new BFD sessions appear, to 169.254.21.1 and 169.254.22.1. They are single hop (the DRG is directly connected through each VTI), and they stay `down`: the DRG doesn't answer BFD. The BGP sessions stay Established. bgpd only takes BGP down when BFD goes from `up` to `down`; a BFD session that never came up changes nothing. This is the safe default. FRR also has `neighbor ... bfd strict`, which keeps BGP down until BFD is up. With the DRG it would keep the tunnel sessions down for good.
 
 Clean up: `no neighbor OCI bfd` under `router bgp 65010`.
@@ -140,7 +163,7 @@ Lower the timers in the `fast` profile on both VMs, for example to `transmit-int
 
 - The BFD packets between the cpe and router-1 travel inside an IPSec tunnel over the internet. What happens to BFD when the internet path loses a few packets in a row, or when IKE renews the tunnel keys?
 - What does a false alarm cost? Think of what BGP does with all the routes from that neighbor when the session goes down, and again when it comes back.
-- `show bfd peer 10.0.1.11 counters` counts the session's down events. How would you notice in Grafana that a session flaps?
+- `show bfd peers counters` counts each session's down events. How would you notice in Grafana that a session flaps?
 
 There is no single right answer. On the internet, a detection time of about 1 second (300 ms × 3, the default) is a common compromise. Very short timers suit links you control end to end, such as a direct fibre between two routers.
 

@@ -21,7 +21,7 @@ The AS path also prevents loops. Every AS adds its own number when it passes a r
 
 ## Exercises
 
-Run FRR commands with `sudo vtysh` (or `sudo vtysh -c "<command>"`). Exercises 2 and 3 work together, but each exercise ends with a cleanup step, so you can do them in any order. Each one has an **Azure link** and an **AWS link** that names the same decision in those clouds. The expected outputs come from the configs and FRR's documented behaviour; they have not been captured from a live run yet.
+Run FRR commands with `sudo vtysh` (or `sudo vtysh -c "<command>"`). Exercises 2 and 3 work together, but each exercise ends with a cleanup step, so you can do them in any order. Each one has an **Azure link** and an **AWS link** that names the same decision in those clouds. The sample outputs below were captured on FRR 8.4.4 with the tunnel headend router IDs replaced by documentation addresses (`198.51.100.11` and `198.51.100.12`).
 
 ### Exercise 1: AS path and loop prevention
 
@@ -34,11 +34,21 @@ ip prefix-list ONPREM permit 10.0.0.0/16 le 24
 end
 clear bgp 169.254.21.1 soft out
 clear bgp 169.254.22.1 soft out
-show bgp neighbors 169.254.21.1 advertised-routes
-show bgp neighbors 169.254.22.1 advertised-routes
+show bgp ipv4 unicast neighbors 169.254.21.1 advertised-routes
+show bgp ipv4 unicast neighbors 169.254.22.1 advertised-routes
 ```
 
-By default, FRR suppresses sending a prefix back to the exact neighbor it selected as the best path, so `10.0.0.0/24` and `10.0.1.0/24` appear in the `advertised-routes` of the *other* tunnel peer (whichever didn't win best path), with AS path `65010 31898`. In the console, *DRG → DRG route tables → Get all route rules* still shows them only through the VCN attachment, never through a tunnel. The path already contains 31898, the DRG's own ASN, so the DRG treats it as a loop and drops it. FRR has a knob for the receiving side (`neighbor … allowas-in`); cloud gateways don't expose it.
+```text
+   Network          Next Hop            Metric LocPrf Weight Path
+*> 10.0.0.0/24      0.0.0.0                                0 31898 i
+*> 10.0.1.0/24      0.0.0.0                                0 31898 i
+*> 172.16.0.0/24    0.0.0.0                  0         32768 i
+*> 192.168.100.0/24 0.0.0.0                  0         32768 i
+
+Total number of prefixes 4
+```
+
+Both `10.0.0.0/24` and `10.0.1.0/24` now appear in `advertised-routes` with AS path `31898` (FRR prepends its own ASN `65010` on the wire, so OCI receives `65010 31898`). In the console, *DRG → DRG route tables → Get all route rules* still shows them only through the VCN attachment, never through a tunnel. The path already contains 31898, the DRG's own ASN, so the DRG treats it as a loop and drops it. FRR has a knob for the receiving side (`neighbor … allowas-in`); cloud gateways don't expose it.
 
 **Azure link:** this is why an NVA can't hand Azure Route Server back a route that ARS learned from the VPN/ER gateway: the path already contains 65515, so ARS drops it.
 **AWS link:** the same eBGP rule applies to the Amazon-side ASN of a virtual private gateway or Transit Gateway: a path that already contains it is dropped.
@@ -88,14 +98,29 @@ show bgp ipv4 unicast 10.0.1.0/24
 show ip route bgp
 ```
 
-`show bgp ipv4 unicast 10.0.1.0/24` lists two paths. The one from 169.254.21.1, with the default local-preference 100, is `best`; the one from 169.254.22.1 shows `localpref 50`. The paths are no longer equal, so ECMP is gone and `show ip route bgp` has one next hop per hub subnet, through `vti1`. With exercise 2 still in place, both directions now use tunnel 1 and tunnel 2 is a real backup. Take tunnel 1 down with `sudo ipsec down oci-tunnel-1` and both directions move to tunnel 2.
+`show bgp ipv4 unicast 10.0.1.0/24` lists two paths: the one from 169.254.21.1 (default local-preference 100) wins with `best (Local Pref)`, and the one from 169.254.22.1 shows `localpref 50`:
+
+```text
+BGP routing table entry for 10.0.1.0/24, version 20
+Paths: (2 available, best #1, table default)
+  31898
+    169.254.21.1 from 169.254.21.1 (198.51.100.11)
+      Origin IGP, valid, external, best (Local Pref)
+      Large Community: 4200001111:83886080:4
+  31898
+    169.254.22.1 from 169.254.22.1 (198.51.100.12)
+      Origin IGP, localpref 50, valid, external
+      Large Community: 4200001111:83886080:4
+```
+
+The paths are no longer equal, so ECMP is gone and `show ip route bgp` has one next hop per hub subnet, through `vti1`. With exercise 2 still in place, both directions now use tunnel 1 and tunnel 2 is a real backup. Take tunnel 1 down with `sudo ipsec auto --down oci-tunnel-1` and both directions move to tunnel 2.
 
 The route-map has only one `permit` entry, and it matches `HUB`, so it filters the same prefixes as `FROM-OCI`. Anything it didn't match would be dropped.
 
 **Azure link:** on-prem sets local-preference on routes learned from the two Azure VPN or ExpressRoute paths to pick the primary path *to* Azure.
 **AWS link:** the same for routes learned from the two tunnels (or Direct Connect vs VPN): the customer gateway decides with local-preference.
 
-Clean up: `no neighbor 169.254.22.1 route-map OCI-T2-IN in` (the neighbor falls back to the peer-group's `FROM-OCI`), `no route-map OCI-T2-IN`, then `clear bgp 169.254.22.1 soft in`. Clean up exercise 2 too if you kept it, and bring tunnel 1 back with `sudo ipsec up oci-tunnel-1`.
+Clean up: `no neighbor 169.254.22.1 route-map OCI-T2-IN in` (the neighbor falls back to the peer-group's `FROM-OCI`), `no route-map OCI-T2-IN`, then `clear bgp 169.254.22.1 soft in`. Clean up exercise 2 too if you kept it, and bring tunnel 1 back with `sudo ipsec auto --up oci-tunnel-1`.
 
 ### Exercise 4: The route that goes nowhere
 
@@ -104,6 +129,15 @@ On the cpe:
 ```bash
 sudo vtysh -c "show ip route 10.255.0.1"     # via 10.0.1.11, recursive through vti1/vti2
 ping -c3 -I 192.168.100.1 10.255.0.1         # fails
+```
+
+```text
+Routing entry for 10.255.0.1/32
+  Known via "bgp", distance 20, metric 0, best
+  Last update 00:00:19 ago
+    10.0.1.11 (recursive), weight 1
+  *   169.254.21.1, via vti1, weight 1
+  *   169.254.22.1, via vti2, weight 1
 ```
 
 The cpe has a valid BGP route to router-1's loopback, but the ping fails. The packet goes into the tunnel, and the DRG has no route for 10.255.0.0/24, because nothing advertised it to OCI. router-1's BGP session changes routing on the cpe and on router-1 and nowhere else; the VCN route tables and the DRG never see it.

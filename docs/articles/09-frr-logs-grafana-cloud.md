@@ -153,7 +153,7 @@ You should see the FRR start-up messages from both VMs, and pluto's messages fro
 
 ## Exercises
 
-Run FRR commands with `sudo vtysh` (or `sudo vtysh -c "<command>"`). Each exercise ends with a cleanup step, so you can do them in any order. The expected outputs come from the configs, FRR's source and the vendors' documentation; they have not been captured from a live run yet.
+Run FRR commands with `sudo vtysh` (or `sudo vtysh -c "<command>"`). Each exercise ends with a cleanup step, so you can do them in any order. The sample log lines below were captured from a live run on Ubuntu 24.04 (FRR 8.4.4, Libreswan 4.14, Grafana Alloy).
 
 ### Exercise 1: Log the session changes
 
@@ -180,7 +180,14 @@ Run the `clear` again and filter for the message bgpd writes:
 {job="bgp-lab"} |= "ADJCHANGE"
 ```
 
-Each VM logs `%ADJCHANGE: neighbor ... in vrf default Down`, followed by the reason, and then `... Up` when the session is back. The two hosts appear in one list, so you can see which side closed the session first.
+Each VM logs `%ADJCHANGE: neighbor ... in vrf default Down`, followed by the reason, and then `... Up` when the session is back. The two hosts appear in one list, so you can see which side closed the session first:
+
+```text
+Dec 08 20:44:58 cpe bgpd[6204]: [PXVXG-TFNNT] %ADJCHANGE: neighbor 10.0.1.11(router-1) in vrf default Down User reset
+Dec 08 20:44:58 router-1 bgpd[2457]: [PXVXG-TFNNT] %ADJCHANGE: neighbor 172.16.0.10(cpe) in vrf default Down BGP Notification received
+Dec 08 20:45:00 cpe bgpd[6204]: [N9HHH-F8H1M] %ADJCHANGE: neighbor 10.0.1.11(router-1) in vrf default Up
+Dec 08 20:45:00 router-1 bgpd[2457]: [N9HHH-F8H1M] %ADJCHANGE: neighbor 172.16.0.10(cpe) in vrf default Up
+```
 
 Keep `log-neighbor-changes` on for the other exercises. Clean up: `no bgp log-neighbor-changes` under each `router bgp`. A restart of FRR also drops it, because the change is not saved to `frr.conf`.
 
@@ -189,7 +196,7 @@ Keep `log-neighbor-changes` on for the other exercises. Clean up: `no bgp log-ne
 Take tunnel 1 down on the cpe and follow what happens:
 
 ```bash
-sudo ipsec down oci-tunnel-1
+sudo ipsec auto --down oci-tunnel-1
 ```
 
 ```logql
@@ -198,12 +205,12 @@ sudo ipsec down oci-tunnel-1
 
 Questions to answer from the logs alone:
 
-- How long after pluto's messages does bgpd log the DRG neighbor 169.254.21.1 as `Down`? Why the delay? ([Part 5](05-ecmp-two-tunnels.md) explains the hold timer.)
+- How long after pluto's messages does bgpd log the DRG neighbor 169.254.21.1 as `Down`? Why the delay? ([Part 5](05-ecmp-two-tunnels.md) explains the 90-second negotiated hold timer.)
 - Does the session between the cpe and router-1 go down? Why not?
 
-Then take tunnel 2 down as well: `sudo ipsec down oci-tunnel-2`. Now the cpe has no route to the hub. Within about 3 minutes, both VMs log their session to each other as `Down`. The messages still arrive in Grafana, because Alloy doesn't use the tunnels.
+Then take tunnel 2 down as well: `sudo ipsec auto --down oci-tunnel-2`. Now the cpe has no route to the hub. Within about 3 minutes, both VMs log their session to each other as `Down`. The messages still arrive in Grafana, because Alloy doesn't use the tunnels.
 
-Clean up: `sudo ipsec up oci-tunnel-1` and `sudo ipsec up oci-tunnel-2`, then wait for `ADJCHANGE ... Up` from both VMs.
+Clean up: `sudo ipsec auto --up oci-tunnel-1` and `sudo ipsec auto --up oci-tunnel-2`, then wait for `ADJCHANGE ... Up` from both VMs.
 
 ### Exercise 3: Debug logs, briefly
 
@@ -219,7 +226,15 @@ sudo vtysh -c "clear bgp 172.16.0.10 soft"
 {host="router-1", level="debug"}
 ```
 
-You see the UPDATE messages router-1 receives from the cpe, and which of them the `FROM-CPE` route-map lets in. Warning: `debug bgp keepalives` and debugs on the cpe's DRG sessions add a line every few seconds for each session, which counts against your log volume. Turn debugging off when you are done.
+You see the UPDATE messages router-1 receives from the cpe and sends back, including prefixes filtered out by its route-map:
+
+```text
+Dec 08 20:45:04 router-1 bgpd[2457]: [T5AAP-5GA85] 172.16.0.10(cpe) rcvd UPDATE w/ attr: nexthop 172.16.0.10, origin i, metric 0, path 65010
+Dec 08 20:45:04 router-1 bgpd[2457]: [VERY4-P6JC8] 172.16.0.10(Unknown) [Update:SEND] 172.16.0.0/24 is filtered by route-map 'TO-CPE'
+Dec 08 20:45:04 router-1 bgpd[2457]: [HVRWP-5R9NQ] u12:s12 send UPDATE 10.255.0.1/32 IPv4 unicast
+```
+
+Warning: `debug bgp keepalives` and debugs on the cpe's DRG sessions add a line every few seconds for each session, which counts against your log volume. Turn debugging off when you are done.
 
 Clean up: `sudo vtysh -c "no debug bgp updates" -c "no debug bgp neighbor-events"` and `sudo vtysh -c "conf t" -c "log syslog informational"`.
 

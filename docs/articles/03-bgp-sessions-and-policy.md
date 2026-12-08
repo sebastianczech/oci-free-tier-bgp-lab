@@ -68,7 +68,7 @@ Two more lines in that file are worth knowing:
 
 ## Exercises
 
-Run FRR commands with `sudo vtysh` (or `sudo vtysh -c "<command>"`). Each exercise ends with a cleanup step, so you can do them in any order. Each one has an **Azure link** and an **AWS link** that names the same decision in those clouds. The expected outputs come from the configs and FRR's documented behaviour; they have not been captured from a live run yet.
+Run FRR commands with `sudo vtysh` (or `sudo vtysh -c "<command>"`). Each exercise ends with a cleanup step, so you can do them in any order. Each one has an **Azure link** and an **AWS link** that names the same decision in those clouds. The sample outputs below were captured on FRR 8.4.4.
 
 ### Exercise 1: Sessions and the state machine
 
@@ -80,15 +80,32 @@ show bgp neighbors 169.254.21.1
 show ip route bgp
 ```
 
-All three neighbors should show a number in `State/PfxRcd`, which means *Established*: 2 prefixes (10.0.0.0/24 and 10.0.1.0/24) from each DRG peer and 1 (10.255.0.1/32) from router-1. In `show bgp neighbors 169.254.21.1`, find the remote AS (31898), the hold time, and `External BGP neighbor may be up to 1 hops away`. For `10.0.1.11` the same line says `up to 5 hops`. `show ip route bgp` shows each hub subnet with two next hops, one per VTI (`maximum-paths 2`).
+```text
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+169.254.21.1    4      31898        43        43        0    0    0 00:00:38            2        2 N/A
+169.254.22.1    4      31898        36        36        0    0    0 00:16:14            2        2 N/A
+10.0.1.11       4      65020        20        20        0    0    0 00:16:11            1        2 N/A
+```
+
+All three neighbors show a number in `State/PfxRcd`, which means *Established*: 2 prefixes (10.0.0.0/24 and 10.0.1.0/24) from each DRG peer and 1 (10.255.0.1/32) from router-1. In `show bgp neighbors 169.254.21.1`, find the remote AS (31898), `Hold time is 90 seconds, keepalive interval is 30 seconds` (OCI offers 90 s, so the peers negotiate 90 s instead of FRR's 180 s), and `External BGP neighbor may be up to 1 hops away`. For `10.0.1.11` the same lines say 180 s / 60 s and `up to 5 hops`. `show ip route bgp` shows each hub subnet with two next hops, one per VTI (`maximum-paths 2`):
+
+```text
+B>* 10.0.0.0/24 [20/0] via 169.254.21.1, vti1, weight 1, 00:00:38
+  *                    via 169.254.22.1, vti2, weight 1, 00:00:38
+B>* 10.0.1.0/24 [20/0] via 169.254.21.1, vti1, weight 1, 00:00:38
+  *                    via 169.254.22.1, vti2, weight 1, 00:00:38
+B>  10.255.0.1/32 [20/0] via 10.0.1.11 (recursive), weight 1, 00:00:38
+  *                        via 169.254.21.1, vti1, weight 1, 00:00:38
+  *                        via 169.254.22.1, vti2, weight 1, 00:00:38
+```
 
 Now take one tunnel down. Its session drops, and the hub stays reachable over the other one:
 
 ```bash
-sudo ipsec down oci-tunnel-1
+sudo ipsec auto --down oci-tunnel-1
 sudo vtysh -c "show bgp summary"           # 169.254.21.1 Active/Connect, 169.254.22.1 still up
 curl -s http://10.0.1.100                  # still works through vti2
-sudo ipsec up oci-tunnel-1
+sudo ipsec auto --up oci-tunnel-1
 ```
 
 In the console, *Site-to-Site VPN → Tunnels* shows tunnel 1 *Down* and its BGP status *Down*.
@@ -111,7 +128,14 @@ show bgp summary
 show bgp neighbors 172.16.0.10
 ```
 
-The session stays Established, but `PfxRcd` shows `(Policy)` and the neighbor output says `Inbound updates discarded due to missing policy`. `show ip route bgp` is now empty. Put it back with `neighbor 172.16.0.10 route-map FROM-CPE in` and the same soft clear.
+The session stays Established, but `PfxRcd` shows `(Policy)` and `show bgp neighbors 172.16.0.10` reports `Inbound updates discarded due to missing policy`:
+
+```text
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+172.16.0.10     4      65010        90        88        0    0    0 00:16:14     (Policy)        1 N/A
+```
+
+`show ip route bgp` is now empty. Put it back with `neighbor 172.16.0.10 route-map FROM-CPE in` and the same soft clear.
 
 Try the same on the cpe with `no neighbor OCI route-map FROM-OCI in`. The cpe loses the hub routes, and `curl http://10.0.1.100` leaves through the internet gateway instead of the tunnels and fails. The router-1 session goes down too, a few minutes later: it runs to 10.0.1.11, which the cpe could only reach through those hub routes. `ip nht resolve-via-default` lets FRR treat the default route as good enough, so the session stays Established until its hold timer expires, and then drops. Put it back with `neighbor OCI route-map FROM-OCI in` and `clear bgp 169.254.21.1 soft in`, `clear bgp 169.254.22.1 soft in`. If the router-1 session dropped, `clear bgp 10.0.1.11` brings it back once the hub routes are installed again.
 
@@ -129,11 +153,17 @@ router bgp 65020
  address-family ipv4 unicast
   neighbor 172.16.0.10 maximum-prefix 1
 end
-clear bgp 172.16.0.10
 show bgp summary
 ```
 
-router-1 receives the second prefix, goes over the limit and tears the session down. `show bgp summary` shows the neighbor as `Idle (PfxCt)`, and it stays down until you clear it by hand (or until a `restart` interval, if you configure one). The FRR docs warn that this is destructive and that a prefix-list is the better tool for routes you don't want. Keep `maximum-prefix` as the last safety net, often with `warning-only`, which only logs.
+Because router-1 already holds 2 prefixes from the cpe, it tears the session down immediately with `Notification sent (Cease/Maximum Number of Prefixes Reached)` — no `clear bgp` needed. `show bgp summary` shows `Idle (PfxCt)`, and the session stays down until you clear it by hand (or until a `restart` interval, if you configure one):
+
+```text
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+172.16.0.10     4      65010       111       114        0    0    0 00:00:02 Idle (PfxCt)        0 N/A
+```
+
+The FRR docs warn that this is destructive and that a prefix-list is the better tool for routes you don't want. Keep `maximum-prefix` as the last safety net, often with `warning-only`, which only logs.
 
 Clean up:
 
@@ -157,7 +187,20 @@ On router-1:
 sudo tcpdump -ni any -v tcp port 179
 ```
 
-In another session run `sudo vtysh -c "clear bgp 172.16.0.10"` and watch the OPEN, KEEPALIVE and UPDATE messages. With `-v`, tcpdump prints the IP TTL. The session crosses the VCN, the DRG, the tunnel and the on-prem VCN, which is why it needs `ebgp-multihop`. On the cpe, `sudo tcpdump -ni vti1 tcp port 179` shows the session with the DRG inside tunnel 1. Those packets never show up on `ens3`, which only carries ESP over UDP 4500 ([part 2](02-site-to-site-vpn-libreswan.md)).
+In another session run `sudo vtysh -c "clear bgp 172.16.0.10"` and watch the OPEN, KEEPALIVE and UPDATE messages. With `-v`, tcpdump prints the IP TTL — packets leave router-1 with `ttl 5` (`ebgp-multihop 5`) and arrive from the cpe with `ttl 3` after crossing the tunnel and DRG:
+
+```text
+20:40:45.119476 ens3  In  IP (tos 0xc0, ttl 3, ... proto TCP (6), length 134)
+    172.16.0.10.179 > 10.0.1.11.37087: Flags [P.], ... length 82: BGP
+	Update Message (2), length: 59
+	  AS Path (2), length: 6, Flags [TE]: 65010
+	  Next Hop (3), length: 4, Flags [T]: 172.16.0.10
+	  Updated routes:
+	    172.16.0.0/24
+	    192.168.100.0/24
+```
+
+On the cpe, `sudo tcpdump -ni vti1 tcp port 179` shows the session with the DRG inside tunnel 1. Those packets never show up on `ens3`, which only carries ESP over UDP 4500 ([part 2](02-site-to-site-vpn-libreswan.md)).
 
 Clean up: stop tcpdump with Ctrl+C. The cleared session comes back to Established on its own.
 

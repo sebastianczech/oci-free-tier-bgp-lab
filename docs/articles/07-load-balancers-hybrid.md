@@ -29,7 +29,7 @@ The lab's "application" is nginx on router-1, and two load balancers sit in fron
 
 ## Exercises
 
-Each exercise ends with a cleanup step. The expected outputs come from the configs and Oracle's documentation; they have not been captured from a live run yet.
+Each exercise ends with a cleanup step. The sample outputs below were captured from a live run with public IPs replaced by documentation addresses (`203.0.113.10` for the public LB and `203.0.113.50` for the laptop).
 
 ### Exercise 1: Who is the client?
 
@@ -46,7 +46,21 @@ curl -s http://10.0.1.100        # on the cpe: through the NLB
 curl -s <app_url>                # on your laptop: through the public LB
 ```
 
-The NLB request arrives from 10.0.1.100, with no extra headers. The public LB request arrives from an address in 10.0.0.0/24, and the HTTP request carries `X-Real-IP` and `X-Forwarded-For` with your laptop's public IP. You'll also see the health checks from both load balancers, every few seconds.
+The NLB request arrives from 10.0.1.100, with no extra headers. The public LB request arrives from an address in 10.0.0.0/24, and the HTTP request carries `X-Real-IP` and `X-Forwarded-For` with your laptop's public IP. You'll also see the health checks (`Host: 10.0.1.11`) from both load balancers, every few seconds:
+
+```text
+# through the private NLB
+20:44:18.570791 IP 10.0.1.100.54444 > 10.0.1.11.80: Flags [P.], ... length 73: HTTP: GET / HTTP/1.1
+Host: 10.0.1.100
+User-Agent: curl/8.5.0
+
+# through the public LB
+20:44:18.676304 IP 10.0.0.26.15604 > 10.0.1.11.80: Flags [P.], ... length 215: HTTP: GET / HTTP/1.1
+Host: 203.0.113.10
+X-Real-IP: 203.0.113.50
+X-Forwarded-For: 203.0.113.50
+User-Agent: curl/8.7.1
+```
 
 **Azure link:** Application Gateway also adds `X-Forwarded-For`; the Standard Load Balancer keeps the client IP and doesn't proxy.
 **AWS link:** an ALB adds `X-Forwarded-For`; an NLB keeps the client IP by default for instance targets, and can use proxy protocol v2 otherwise.
@@ -69,11 +83,11 @@ sudo systemctl stop nginx
 Within a minute, both load balancers mark router-1 unhealthy. In the console, *Load balancers → (LB) → Backend sets → app* and *Network load balancers → (NLB) → Backend sets → web* show the backend as *Critical*. Then:
 
 ```bash
-curl -si <app_url> | head -1       # your laptop: the LB answers itself, with an HTTP 5xx error
-curl -s -m 5 http://10.0.1.100     # the cpe: no healthy backend, the connection fails
+curl -si <app_url> | head -1       # your laptop: HTTP/1.1 502 Bad Gateway
+curl -sS -m 5 http://10.0.1.100    # the cpe: curl: (7) Failed to connect to 10.0.1.100 port 80
 ```
 
-The public LB is a proxy, so it can still answer the client, with an error page. The NLB has nothing to answer with: the connection fails.
+The public LB is a proxy, so it answers itself with `HTTP/1.1 502 Bad Gateway`. The NLB has no healthy backend to forward to, so the TCP connection fails immediately (`Failed to connect to 10.0.1.100 port 80 ... Couldn't connect to server`).
 
 Clean up: `sudo systemctl start nginx`, and wait for both backends to turn *OK*.
 

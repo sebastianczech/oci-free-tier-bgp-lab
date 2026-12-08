@@ -28,7 +28,7 @@ The two hashes are independent. A request can leave the cpe on `vti1` and its re
 
 ## Exercises
 
-Run FRR commands with `sudo vtysh`. Exercises 3 and 4 build on the DRG ECMP from exercise 2. The *Active*/*Conflict* listing was seen in a live run. The other expected outputs come from the configs and the vendors' documentation; they have not been captured from a live run yet.
+Run FRR commands with `sudo vtysh`. Exercises 3 and 4 build on the DRG ECMP from exercise 2. The sample outputs below were captured from a live run on Ubuntu 24.04 (FRR 8.4.4, Libreswan 4.14).
 
 ### Exercise 1: ECMP on the cpe
 
@@ -39,14 +39,20 @@ ip route show 10.0.1.0/24     # proto bgp, two "nexthop via ... dev vti1/vti2" l
 for p in $(seq 40001 40010); do ip route get 10.0.1.100 ipproto tcp sport $p dport 80 | grep -o 'dev vti.'; done
 ```
 
-`ip route get` asks the kernel which next hop it would pick, without sending anything. All ten lines show the same tunnel: the default hash ignores ports. Switch to the L4 hash and ask again:
+```text
+10.0.1.0/24 nhid 127 proto bgp src 172.16.0.10 metric 20
+	nexthop via 169.254.21.1 dev vti1 weight 1
+	nexthop via 169.254.22.1 dev vti2 weight 1
+```
+
+`ip route get` asks the kernel which next hop it would pick, without sending anything. With `fib_multipath_hash_policy=0`, all ten lines show the same tunnel (`dev vti1`): the default hash ignores ports. Switch to the L4 hash and ask again:
 
 ```bash
 sudo sysctl -w net.ipv4.fib_multipath_hash_policy=1
 for p in $(seq 40001 40010); do ip route get 10.0.1.100 ipproto tcp sport $p dport 80 | grep -o 'dev vti.'; done
 ```
 
-Now the lines are a mix of `vti1` and `vti2`. Send real traffic through the NLB and compare the TX counters before and after:
+Now the lines are a mix of `dev vti1` and `dev vti2`. Send real traffic through the NLB and compare the TX counters before and after:
 
 ```bash
 ip -s link show vti1; ip -s link show vti2
@@ -54,7 +60,7 @@ for i in $(seq 20); do curl -s -o /dev/null http://10.0.1.100; done
 ip -s link show vti1; ip -s link show vti2
 ```
 
-Each `curl` opens a new connection from a new source port, so both counters grow.
+Each `curl` opens a new connection from a new source port, so both TX packet counters grow (for example, +60 packets on `vti1` and +79 on `vti2` over 20 requests).
 
 **Azure link:** with an active-active VPN gateway, it's up to the on-prem device to spread its traffic over both tunnels.
 **AWS link:** the same for the customer gateway and the two tunnels of a VPN connection.
@@ -120,7 +126,14 @@ for i in $(seq 20); do timeout 1 bash -c '</dev/tcp/172.16.0.10/22' && echo ok |
 nstat -az TcpExtIPReversePathFilter
 ```
 
-Roughly half the connections fail: the ones whose SYN arrived on `vti2`, because the cpe's route back to 10.0.1.11 only uses `vti1`. The counter shows how many packets the filter dropped. The kernel uses the higher of `all` and the interface's own value, so setting `all` is enough. Loose mode (`=2`) only checks that *some* route to the source exists, and all 20 succeed. With ECMP on the cpe, even strict mode passes, because the route back uses both interfaces.
+Roughly half the connections fail (or all of them, if DRG ECMP is off and the DRG's active tunnel is the one you deprioritized): any SYN arriving on the non-preferred tunnel is dropped by strict reverse-path filtering, and `TcpExtIPReversePathFilter` climbs by one per dropped packet:
+
+```text
+#kernel
+TcpExtIPReversePathFilter       7                  0.0
+```
+
+The kernel uses the higher of `all` and the interface's own value, so setting `all` is enough. Loose mode (`=2`) only checks that *some* route to the source exists, and all 20 succeed. With ECMP on the cpe, even strict mode passes, because the route back uses both interfaces.
 
 **Azure link:** Azure sends traffic to on-prem over both active-active tunnels "even if your on-premises VPN device might favor one tunnel over the other", so the on-prem device has to accept replies on either.
 **AWS link:** AWS can also change which tunnel it uses for egress at any time, so the customer gateway needs the same tolerance.
@@ -136,13 +149,20 @@ ECMP on the cpe sends flows to every next hop BGP installed, whether the tunnel 
 ip route get 10.0.1.11                       # e.g. dev vti1
 ping -D -O -i 0.5 10.0.1.11                  # -O prints "no answer yet" for every lost reply
 # cpe, session 2
-sudo ipsec down oci-tunnel-1                 # the tunnel from ip route get
+sudo ipsec auto --down oci-tunnel-1          # the tunnel from ip route get
 watch -n 5 'sudo vtysh -c "show bgp summary"'
 ```
 
-The ping stops. The cpe keeps sending it into `vti1`, where there is no IPSec SA any more, until the BGP session over tunnel 1 expires and FRR removes that next hop. With `frr defaults traditional` the cpe offers a 180-second hold time, and the peers use the lower of the two offers. `sudo vtysh -c "show bgp neighbors 169.254.21.1" | grep -i hold` shows the value agreed. Count the timestamps between the last reply and the first new one.
+The ping stops. The cpe keeps sending it into `vti1`, where there is no IPSec SA any more, until the BGP session over tunnel 1 expires and FRR removes that next hop. With `frr defaults traditional` the cpe offers a 180-second hold time, while the DRG offers 90 seconds, so the peers negotiate the lower value:
 
-Bring the tunnel back with `sudo ipsec up oci-tunnel-1` and wait for the session to be Established. Then lower the timers on both DRG sessions and repeat:
+```text
+  Hold time is 90 seconds, keepalive interval is 30 seconds
+  Configured hold time is 180 seconds, keepalive interval is 60 seconds
+```
+
+Count the timestamps between the last reply and the first new one (up to 90 seconds).
+
+Bring the tunnel back with `sudo ipsec auto --up oci-tunnel-1` and wait for the session to be Established. Then lower the timers on both DRG sessions and repeat:
 
 ```
 # cpe
@@ -154,12 +174,12 @@ clear bgp 169.254.21.1
 clear bgp 169.254.22.1
 ```
 
-The outage now ends within about 30 seconds, if the DRG accepted the shorter hold time. If a session doesn't come back to Established, remove the timers again. Short timers detect failures faster but cost more keepalives, and a busy link can drop a healthy session.
+The DRG accepts the shorter hold time (`Hold time is 30 seconds, keepalive interval is 10 seconds`), and the outage now ends within about 30 seconds. Short timers detect failures faster but cost more keepalives, and a busy link can drop a healthy session.
 
 **Azure link:** an active-active VPN gateway fails over the same way: BGP removes the paths of the dead tunnel.
 **AWS link:** AWS also prefers healthy tunnels: tunnel health takes precedence over every other routing attribute.
 
-Clean up: `sudo ipsec up oci-tunnel-1` if the tunnel is still down, `no neighbor OCI timers 10 30` under `router bgp 65010`, the two `clear bgp` commands, and turn ECMP off on the DRG table if you kept it from exercise 2 (`--is-ecmp-enabled false`).
+Clean up: `sudo ipsec auto --up oci-tunnel-1` if the tunnel is still down, `no neighbor OCI timers 10 30` under `router bgp 65010`, the two `clear bgp` commands, and turn ECMP off on the DRG table if you kept it from exercise 2 (`--is-ecmp-enabled false`).
 
 ## Azure and AWS equivalents
 

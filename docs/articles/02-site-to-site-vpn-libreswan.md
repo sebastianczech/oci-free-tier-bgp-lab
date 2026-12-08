@@ -70,7 +70,7 @@ sudo iptables -I OUTPUT 1 -o vti+ -j ACCEPT
 
 ## Exercises
 
-Run these on the cpe (`ssh ubuntu@<cpe>`). Each exercise ends with a cleanup step. The expected outputs come from the configs and the tools' documented behaviour; they have not been captured from a live run yet.
+Run these on the cpe (`ssh ubuntu@<cpe>`). Each exercise ends with a cleanup step. The sample outputs below were captured on Ubuntu 24.04 (Libreswan 4.14, FRR 8.4.4) with the tunnel headend IPs replaced by documentation addresses (`198.51.100.11` and `198.51.100.12`).
 
 ### Exercise 1: Check the tunnels
 
@@ -78,6 +78,13 @@ Run these on the cpe (`ssh ubuntu@<cpe>`). Each exercise ends with a cleanup ste
 sudo ipsec status | grep -i established   # an IKE SA and a child SA per tunnel
 sudo ipsec trafficstatus                  # one line per tunnel, with inBytes/outBytes
 ip -s link show vti1                      # packet counters on the tunnel interface
+```
+
+With both tunnels up, `ipsec trafficstatus` shows an ESP SA per tunnel:
+
+```text
+006 #3: "oci-tunnel-1", type=ESP, add_time=1796761452, inBytes=6557, outBytes=5874, maxBytes=2^63B, id='198.51.100.11'
+006 #4: "oci-tunnel-2", type=ESP, add_time=1796761452, inBytes=4830, outBytes=8346, maxBytes=2^63B, id='198.51.100.12'
 ```
 
 Run `curl -s http://10.0.1.100` a few times and run `ipsec trafficstatus` again: the byte counters of one or both tunnels grow. In the console, *Networking → Site-to-Site VPN → (connection) → Tunnels* shows each tunnel's IPSec status and BGP status.
@@ -99,7 +106,17 @@ In the second:
 sudo tcpdump -ni vti1
 ```
 
-Then run `ping -c3 10.0.1.11` in a third session. On `ens3` you see only UDP 4500 between 172.16.0.10 and the tunnel headends: encrypted ESP. On `vti1` you see the ICMP itself, plus BGP keepalives on TCP 179 between 169.254.21.2 and 169.254.21.1. The ping may also leave through `vti2`, since the cpe uses both tunnels (ECMP).
+Then run `ping -c3 10.0.1.11` in a third session. On `ens3` you see only UDP 4500 between 172.16.0.10 and the tunnel headends: encrypted ESP. On `vti1` you see the ICMP itself, plus BGP keepalives on TCP 179 between 169.254.21.2 and 169.254.21.1. The ping may leave through `vti2` and come back on `vti1`, since the cpe uses both tunnels (ECMP):
+
+```text
+# ens3
+20:38:45.855415 IP 172.16.0.10.4500 > 198.51.100.12.4500: UDP-encap: ESP(spi=0x0a8f3053,seq=0x90), length 120
+20:38:45.856605 IP 198.51.100.11.4500 > 172.16.0.10.4500: UDP-encap: ESP(spi=0x66a2d760,seq=0x6d), length 120
+
+# vti1
+20:38:45.856605 IP 10.0.1.11 > 172.16.0.10: ICMP echo reply, id 5442, seq 1, length 64
+20:38:47.523257 IP 169.254.21.2.45716 > 169.254.21.1.179: Flags [P.], ... length 19: BGP
+```
 
 ### Exercise 3: Wrong pre-shared key
 
@@ -108,26 +125,36 @@ Back up the secrets file and break the key for tunnel 1 (the first line):
 ```bash
 sudo cp /etc/ipsec.d/oci-ipsec.secrets /root/oci-ipsec.secrets.bak
 sudo sed -i '1s/PSK "/PSK "x/' /etc/ipsec.d/oci-ipsec.secrets
-sudo ipsec rereadsecrets
-sudo ipsec down oci-tunnel-1
-sudo ipsec up oci-tunnel-1
+sudo ipsec auto --rereadsecrets
+sudo ipsec auto --down oci-tunnel-1
+sudo ipsec auto --up oci-tunnel-1
 ```
 
-The `ipsec up` fails in the IKE_AUTH exchange with `AUTHENTICATION_FAILED`. It prints pluto's progress straight to your terminal, so the error shows up there, on a line that starts with `"oci-tunnel-1" #<n>:` (the exact wording depends on the Libreswan version). Press Ctrl+C to get your prompt back. (Older Libreswan releases used `ipsec auto --up`, `--down` and `--rereadsecrets`; on Libreswan 4.x/5.x those are deprecated in favor of the shorter subcommands above.) Pluto also logs to the systemd journal, so you can find the error again later, or follow it live in a second session with `-f`:
+The `--up` fails in the IKE_AUTH exchange with `AUTHENTICATION_FAILED` and prints pluto's progress straight to your terminal (on Ubuntu 24.04 with Libreswan 4.14, the `ipsec auto` subcommands are required; Libreswan 5.x replaces them with `ipsec up`, `ipsec down` and `ipsec rereadsecrets`):
+
+```text
+181 "oci-tunnel-1" #6: initiating IKEv2 connection
+181 "oci-tunnel-1" #6: sent IKE_SA_INIT request to 198.51.100.11:500
+182 "oci-tunnel-1" #6: sent IKE_AUTH request {cipher=AES_CBC_256 integ=HMAC_SHA2_384_192 prf=HMAC_SHA2_384 group=MODP2048}
+003 "oci-tunnel-1" #6: IKE SA authentication request rejected by peer: AUTHENTICATION_FAILED
+036 "oci-tunnel-1" #6: encountered fatal error in state STATE_V2_PARENT_I2
+```
+
+Pluto also logs to the systemd journal, so you can find the error again later, or follow it live in a second session with `-f`:
 
 ```bash
 sudo journalctl -u ipsec --since "5 min ago" | grep -E "oci-tunnel-1|AUTHENTICATION_FAILED"
 sudo ipsec trafficstatus   # only oci-tunnel-2 has an established IPsec SA
 ```
 
-Tunnel 2 keeps carrying traffic, so `curl -s http://10.0.1.100` still works. In the console, tunnel 1 shows *Down*.
+Tunnel 2 keeps carrying traffic, so `curl -s http://10.0.1.100` still returns `<h1>router-1 10.0.1.11</h1>`. In the console, tunnel 1 shows *Down*.
 
 Clean up:
 
 ```bash
 sudo cp /root/oci-ipsec.secrets.bak /etc/ipsec.d/oci-ipsec.secrets
-sudo ipsec rereadsecrets
-sudo ipsec up oci-tunnel-1
+sudo ipsec auto --rereadsecrets
+sudo ipsec auto --up oci-tunnel-1
 ```
 
 ### Exercise 4: The metadata rule blocks BGP
@@ -147,7 +174,14 @@ sudo vtysh -c "clear bgp 169.254.21.1"
 sudo vtysh -c "show bgp summary"
 ```
 
-The tunnels stay up, but 169.254.21.1 can't get back to Established and sits in `Connect` or `Active`: the cpe's TCP SYN to port 179 is rejected locally. The other DRG session stays Established at first. It drops when its hold timer expires (90 to 180 seconds, depending on what the peers negotiated) — or sooner if the local ICMP `REJECT` aborts the TCP socket when FRR sends a keepalive — so wait up to about 3 minutes and run `show bgp summary` again to see it. The router-1 session stays up, because 10.0.1.11 isn't a 169.254 address.
+The tunnels stay up, but 169.254.21.1 can't get back to Established and sits in `Connect` or `Active`: the cpe's TCP SYN to port 179 is rejected locally. The other DRG session stays Established at first. It drops when its 90-second hold timer expires — or sooner if the local ICMP `REJECT` aborts the TCP socket when FRR sends a keepalive — while the router-1 session stays up, because 10.0.1.11 isn't a 169.254 address:
+
+```text
+Neighbor        V         AS   MsgRcvd   MsgSent   TblVer  InQ OutQ  Up/Down State/PfxRcd   PfxSnt Desc
+169.254.21.1    4      31898        33        34        0    0    0 00:00:04      Connect        0 N/A
+169.254.22.1    4      31898        33        33        0    0    0 00:14:38            2        2 N/A
+10.0.1.11       4      65020        18        18        0    0    0 00:14:35            1        2 N/A
+```
 
 Clean up:
 
