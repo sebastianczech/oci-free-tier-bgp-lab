@@ -1,32 +1,32 @@
 # Idle to Established: the course site
 
-The lab's article series as a course: modules, lessons, progress tracking and a quiz per module. Built with [Fumadocs](https://fumadocs.dev) on Next.js, shadcn/ui (Base UI), and exported as a static site for Cloudflare Pages.
+The lab's article series as an interactive course: topology map, split-pane lab view, progress tracking and a quiz per module. Built with [Astro](https://astro.build), Tailwind CSS v4, shadcn/ui (Base UI) React islands, and [Pagefind](https://pagefind.app) static search, deployed as static assets on Cloudflare Workers.
 
 ## Run locally
 
 ```bash
 cd site
 npm install
-npm run dev        # http://localhost:3000
+npm run dev        # http://localhost:4321
 ```
 
-`npm run build` writes the static site to `out/`; `npm start` serves it.
+`npm run build` exports the static site to `out/` and generates the Pagefind search index in `out/pagefind/`; `npm start` serves `out/`.
 
 ## Where the content comes from
 
 The articles in `../docs/articles` stay the only source of the lesson text. `scripts/sync-content.mjs` runs before `dev` and `build`, and generates from them:
 
 - `content/docs/<module>/<lesson>.md`: the article without its title, series line and level line, with links rewritten (lessons in the course link to each other, everything else to GitHub);
-- `content/docs/**/meta.json`: the sidebar order;
-- `public/diagrams/`: the PNGs the lessons use.
+- `public/diagrams/`: the PNGs the lessons use;
+- `.source/lab-data.json`: extracted lesson diagrams, per-exercise commands grouped by host (`cpe`, `router-1`, `laptop`, `kind`, `grafana`), and live repository config files mapped in `course.config.mjs`.
 
-All of it is gitignored. The course structure lives in `course.config.mjs`: set `published: true` on a module to add it. Each published module needs a hand-written `content/docs/<module>/index.mdx` with `<ModuleProgress module="…" />`, and a `content/docs/<module>/quiz.mdx` with `<Quiz id="…" questions={[…]} />`. The sync puts the quiz last in the module's sidebar, so it follows the last lesson.
+All of it is gitignored. The course structure lives in `course.config.mjs`: set `published: true` on a module to add it. Each published module needs a hand-written `content/docs/<module>/index.mdx` with `<ModuleProgress module="…" />`, and a `content/docs/<module>/quiz.mdx` with `<Quiz id="…" questions={[…]} />`.
 
-Progress is kept in the browser's `localStorage`: no accounts, no backend.
+Progress (completed lessons, exercise checkboxes, and quiz scores) is kept in the browser's `localStorage` with JSON export/import: no accounts, no backend.
 
 ## Logo and app icons
 
-`scripts/build-icons.mjs` draws the mark (an idle peer, a link that turns from dashed to solid, an established peer) and writes the favicon, the Apple touch icon and the web app manifest icons. They are committed; run `npm run icons` after changing the design. On iPhone and iPad, *Share → Add to Home Screen* installs the site as an app; Chrome on desktop offers *Install* in the address bar.
+`scripts/build-icons.mjs` draws the mark (an idle peer, a link that turns from dashed to solid, an established peer) and writes the favicon, the Apple touch icon and the web app manifest icons into `brand/` and `public/`. They are committed; run `npm run icons` after changing the design. On iPhone and iPad, *Share → Add to Home Screen* installs the site as an app; Chrome on desktop offers *Install* in the address bar.
 
 ## Cloudflare Workers
 
@@ -40,6 +40,6 @@ The site is deployed as a Worker with static assets: `wrangler.jsonc` points Wra
 | Root directory (*Advanced settings*) | `site` |
 | Node version | from `.node-version` (22) |
 
-The build reads `../docs/articles` and `../diagrams`, so the build needs the whole repository, which Workers Builds clones by default. The root directory only changes where the commands run.
+The build reads `../docs/articles`, `../diagrams`, and config files (`*.tf`, `templates/`, `k8s/`), so the build needs the whole repository, which Workers Builds clones by default. The root directory only changes where the commands run.
 
 To check the config without deploying: `npm run build && npx wrangler deploy --dry-run`.
