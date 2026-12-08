@@ -1,6 +1,6 @@
 // Turns the articles in ../docs/articles into course lessons under content/docs.
 // Runs before `next dev` and `next build`. Everything it writes is gitignored:
-//   content/docs/**/*.md and content/docs/**/meta.json, public/diagrams/
+//   content/docs/**/*.md, content/docs/**/meta.json, public/diagrams/, .source/lab-data.json
 // Hand-written pages (content/docs/index.mdx, content/docs/<module>/index.mdx and quiz.mdx) are never touched.
 import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -13,6 +13,7 @@ const articlesDir = path.join(repoDir, course.articlesDir);
 const diagramsDir = path.join(repoDir, course.diagramsDir);
 const contentDir = path.join(siteDir, 'content/docs');
 const publicDiagramsDir = path.join(siteDir, 'public/diagrams');
+const labDataPath = path.join(siteDir, '.source/lab-data.json');
 
 const { user, repo, branch } = course.repo;
 const githubBlob = (repoPath) => `https://github.com/${user}/${repo}/blob/${branch}/${repoPath}`;
@@ -36,6 +37,8 @@ const lessonUrls = new Map(
 );
 
 const usedDiagrams = new Set();
+/** @type {Record<string, { diagrams: { src: string, alt: string }[], exercises: { id: string, title: string, commands: { host: string, code: string, lang: string, context?: string }[] }[], configs: { path: string, lang: string, content: string, githubUrl: string }[] }>} */
+const labData = {};
 
 /** Rewrites one link or image target from article-relative to site URLs. */
 function rewriteTarget(target) {
@@ -123,6 +126,183 @@ const yaml = (data) =>
     .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
     .join('\n');
 
+const slugify = (text) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+function guessConfigLang(repoPath) {
+  if (repoPath.endsWith('.tf')) return 'hcl';
+  if (repoPath.endsWith('.yaml') || repoPath.endsWith('.yml') || repoPath.endsWith('yaml.tftpl')) return 'yaml';
+  if (repoPath.endsWith('.alloy.tftpl')) return 'hcl';
+  if (repoPath.endsWith('.conf') || repoPath.endsWith('.conf.tftpl') || repoPath.endsWith('daemons')) return 'ini';
+  return 'plaintext';
+}
+
+/**
+ * Infers which lab host a command block belongs to using the surrounding prose,
+ * language tag, and command content.
+ */
+function inferHost(lang, code, contextText) {
+  const ctx = contextText.toLowerCase();
+  const body = code.toLowerCase();
+
+  if (lang === 'logql' || lang === 'alloy' || /\{service_name=|grafana|loki/.test(body)) {
+    return 'grafana';
+  }
+  if (/^\s*#\s*router-1\b/m.test(body) || /on\s+`?router-1`?/i.test(ctx) || /from\s+`?router-1`?/i.test(ctx)) {
+    return 'router-1';
+  }
+  if (/^\s*#\s*cpe\b/m.test(body) || /on\s+(the\s+)?`?cpe`?/i.test(ctx) || /from\s+(the\s+)?`?cpe`?/i.test(ctx)) {
+    return 'cpe';
+  }
+  if (/\bkubectl\b|\bcalicoctl\b|\bkind\b|\bhelm\b|docker\s+exec\s+bgp-lab-tor/.test(body)) {
+    return 'kind';
+  }
+  if (/\bterraform\b|\boci\s+|\bssh\s+|\btailscale\s+status\b/.test(body) || /on\s+(your|the)\s+laptop/i.test(ctx)) {
+    return 'laptop';
+  }
+  if (/ipsec\s+|vti1|vti2|169\.254\.|192\.168\.100|172\.16\.0\.10|tailscale/.test(body)) {
+    return 'cpe';
+  }
+  if (/10\.0\.1\.11|10\.255\.0\.1|nginx|router-1/.test(body)) {
+    return 'router-1';
+  }
+  if (/vtysh|show ip bgp|show bgp|show bfd|conf t/.test(body)) {
+    return /router-1/.test(ctx) ? 'router-1' : 'cpe';
+  }
+  if (/oci\s+console|in\s+the\s+oci\s+console|oci\s+cli/i.test(ctx)) {
+    return 'oci';
+  }
+  return 'laptop';
+}
+
+/** Checks if a fenced code block looks like runnable commands rather than pure output. */
+function isRunnableCode(lang, code) {
+  const normalized = (lang || '').toLowerCase();
+  if (['bash', 'sh', 'shell', 'zsh', 'logql', 'hcl', 'yaml'].includes(normalized)) {
+    // Skip blocks that are clearly pure command output (e.g. bgp summary tables without commands).
+    const firstLine = code.trim().split('\n')[0] || '';
+    if (normalized === '' && /^(Neighbor|BGP|Codes:|Kernel|PING|HTTP\/|NAME\s+READY)/.test(firstLine)) {
+      return false;
+    }
+    return true;
+  }
+  // Unlabelled blocks that contain FRR vtysh or CLI commands
+  if (!normalized && /^(sudo |vtysh|ip |ping |curl |traceroute |tcpdump |kubectl |docker |terraform |conf t|router bgp|neighbor |show |clear |no )/m.test(code.trim())) {
+    return true;
+  }
+  return false;
+}
+
+/**
+ * Extracts diagrams, exercises, and host-grouped runbook commands from rewritten lesson markdown.
+ */
+function extractLabData(rewritten) {
+  const diagrams = [];
+  outsideCode(rewritten, (text) => {
+    for (const match of text.matchAll(/!\[([^\]]*)\]\((\/diagrams\/[^)\s]+)\)/g)) {
+      diagrams.push({ alt: match[1], src: match[2] });
+    }
+    return text;
+  });
+
+  // Split into sections by ## or ### headings outside fenced code blocks.
+  const lines = rewritten.split('\n');
+  const sections = [];
+  let inFence = false;
+  let current = { heading: '', level: 0, lines: [] };
+
+  for (const line of lines) {
+    if (/^```/.test(line)) {
+      inFence = !inFence;
+      current.lines.push(line);
+      continue;
+    }
+    const headingMatch = !inFence ? line.match(/^(#{2,3})\s+(.+)$/) : null;
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const heading = headingMatch[2].trim();
+      // Keep `### Solution` attached to its parent `## Exercise:` section.
+      if (level === 3 && /^Solution$/i.test(heading) && current.level === 2 && /^Exercise/i.test(current.heading)) {
+        current.lines.push(line);
+      } else {
+        sections.push(current);
+        current = { level, heading, lines: [] };
+      }
+    } else {
+      current.lines.push(line);
+    }
+  }
+  sections.push(current);
+
+  const exercises = [];
+  for (const sec of sections) {
+    const isExercise =
+      /^Exercise(\s+\d+)?:/i.test(sec.heading) ||
+      /^(Deploy|Smoke test)$/i.test(sec.heading);
+    if (!isExercise) continue;
+
+    const sectionBody = sec.lines.join('\n');
+    const commands = [];
+    const fenceRegex = /```([a-zA-Z0-9_-]*)\n([\s\S]*?)```/g;
+    let lastEnd = 0;
+
+    for (const match of sectionBody.matchAll(fenceRegex)) {
+      const lang = (match[1] || '').trim().toLowerCase();
+      const code = match[2].trim();
+      const before = sectionBody.slice(lastEnd, match.index ?? 0);
+      lastEnd = (match.index ?? 0) + match[0].length;
+
+      if (!code || !isRunnableCode(lang, code)) continue;
+
+      const contextParagraphs = before
+        .trim()
+        .split(/\n{2,}/)
+        .filter(Boolean);
+      const lastContext = contextParagraphs[contextParagraphs.length - 1] || '';
+      const cleanContext = plainText(lastContext);
+
+      // Some code blocks explicitly switch hosts via `# cpe` and `# router-1` comments.
+      const host = inferHost(lang, code, `${sec.heading} ${cleanContext}`);
+      commands.push({
+        host,
+        code,
+        lang: lang || 'bash',
+        context: cleanContext ? firstSentences(cleanContext, 140) : undefined,
+      });
+    }
+
+    exercises.push({
+      id: slugify(sec.heading),
+      title: sec.heading,
+      commands,
+    });
+  }
+
+  return { diagrams, exercises };
+}
+
+async function loadConfigs(configPaths = []) {
+  const items = [];
+  for (const relPath of configPaths) {
+    const full = path.join(repoDir, relPath);
+    if (!(await exists(full))) {
+      console.warn(`sync-content: config file not found: ${relPath}`);
+      continue;
+    }
+    const content = await readFile(full, 'utf8');
+    items.push({
+      path: relPath,
+      lang: guessConfigLang(relPath),
+      content: content.trimEnd(),
+      githubUrl: githubBlob(relPath),
+    });
+  }
+  return items;
+}
+
 async function buildLesson(module, lesson, order) {
   const source = await readFile(path.join(articlesDir, lesson.file), 'utf8');
   const lines = source.split('\n');
@@ -156,16 +336,38 @@ async function buildLesson(module, lesson, order) {
     .find((block) => /^[A-Za-z[]/.test(block.trim()));
   const words = body.split(/\s+/).length;
 
+  const id = lessonId(module.slug, lesson.slug);
+  const { diagrams, exercises } = extractLabData(rewritten);
+  const configs = await loadConfigs(lesson.configs);
+  const resolvedTitle = lesson.title ?? title;
+  const minutes = Math.max(5, Math.ceil(words / 180));
+  const sourcePath = `${course.articlesDir}/${lesson.file}`;
+
+  labData[id] = {
+    title: resolvedTitle,
+    articleTitle: title,
+    level,
+    minutes,
+    labMinutes: lesson.labMinutes,
+    diagram: diagrams[0]?.src,
+    source: sourcePath,
+    diagrams,
+    exercises,
+    configs,
+  };
+
   const frontmatter = yaml({
-    title: lesson.title ?? title,
+    title: resolvedTitle,
     articleTitle: title,
     description: firstParagraph ? firstSentences(plainText(firstParagraph)) : undefined,
-    lesson: lessonId(module.slug, lesson.slug),
+    lesson: id,
     module: module.slug,
     order,
     level,
-    minutes: Math.max(5, Math.ceil(words / 180)),
-    source: `${course.articlesDir}/${lesson.file}`,
+    minutes,
+    labMinutes: lesson.labMinutes,
+    diagram: diagrams[0]?.src,
+    source: sourcePath,
   });
 
   const out = path.join(contentDir, module.slug, `${lesson.slug}.md`);
@@ -194,33 +396,11 @@ await mkdir(contentDir, { recursive: true });
 await removeGenerated(contentDir);
 await rm(publicDiagramsDir, { recursive: true, force: true });
 await mkdir(publicDiagramsDir, { recursive: true });
-
-await writeFile(
-  path.join(contentDir, 'meta.json'),
-  JSON.stringify({ title: course.name, pages: ['index', ...published.map((m) => m.slug)] }, null, 2),
-);
+await mkdir(path.dirname(labDataPath), { recursive: true });
 
 for (const module of published) {
   const dir = path.join(contentDir, module.slug);
   await mkdir(dir, { recursive: true });
-
-  await writeFile(
-    path.join(dir, 'meta.json'),
-    JSON.stringify(
-      {
-        title: `${module.number}. ${module.title}`,
-        defaultOpen: true,
-        // index.mdx is left out on purpose: the folder itself then links to it.
-        // The quiz comes last, so the last lesson's "next" link leads to it.
-        pages: [
-          ...module.lessons.map((l) => l.slug),
-          ...((await exists(path.join(dir, 'quiz.mdx'))) ? ['quiz'] : []),
-        ],
-      },
-      null,
-      2,
-    ),
-  );
 
   if (!(await exists(path.join(dir, 'index.mdx')))) {
     console.warn(`sync-content: ${module.slug}/index.mdx is missing, writing a placeholder`);
@@ -239,7 +419,11 @@ for (const name of usedDiagrams) {
   await copyFile(path.join(diagramsDir, name), path.join(publicDiagramsDir, name));
 }
 
+await writeFile(labDataPath, JSON.stringify(labData, null, 2));
+
 const lessons = published.reduce((n, m) => n + m.lessons.length, 0);
+const totalConfigs = Object.values(labData).reduce((n, d) => n + d.configs.length, 0);
+const totalExercises = Object.values(labData).reduce((n, d) => n + d.exercises.length, 0);
 console.log(
-  `sync-content: ${published.length} module(s), ${lessons} lesson(s), ${usedDiagrams.size} diagram(s)`,
+  `sync-content: ${published.length} module(s), ${lessons} lesson(s), ${usedDiagrams.size} diagram(s), ${totalExercises} exercise(s), ${totalConfigs} config(s)`,
 );
