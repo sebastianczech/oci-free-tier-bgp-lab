@@ -29,6 +29,7 @@ export type LabConfigFile = {
 
 export type LabDiagram = {
   src: string;
+  darkSrc?: string;
   alt: string;
 };
 

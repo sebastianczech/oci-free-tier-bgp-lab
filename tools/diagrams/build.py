@@ -17,13 +17,92 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "diagrams"
 ICONS = Path(__file__).resolve().parent / ".cache" / "icons"
 
-# Flow colours (see legend()).
-INBOUND, OUTBOUND, EASTWEST, ONPREM, CONTROL = "#2f9e44", "#9c36b5", "#f08c00", "#c2255c", "#495057"
-FAIL = "#c92a2a"
-# OCI toolkit grouping styles: region / on-prem (grey fill), VCN and subnet (dashed, OCI orange).
-REGION_STROKE, REGION_BG, OCI_TEXT = "#9e9892", "#f5f4f2", "#312d2a"
-VCN_STROKE = "#ae562c"
-NOTE = "#495057"
+# Theme palettes: light (default, OCI toolkit) and dark (NOC Dark, matching site/src/styles/global.css).
+THEMES = {
+    "light": dict(
+        BG="#ffffff",
+        TEXT="#1e1e1e",
+        NOTE="#495057",
+        INBOUND="#2f9e44",
+        OUTBOUND="#9c36b5",
+        EASTWEST="#f08c00",
+        ONPREM="#c2255c",
+        CONTROL="#495057",
+        FAIL="#c92a2a",
+        REGION_STROKE="#9e9892",
+        REGION_BG="#f5f4f2",
+        OCI_TEXT="#312d2a",
+        VCN_STROKE="#ae562c",
+        VCN_BG="#ffffff",
+        CARD_BG="#ffffff",
+        INBOUND_BG="#ebfbee",
+        OUTBOUND_BG="#f8f0fc",
+        MUTED_LINE="#adb5bd",
+        MUTED_TEXT="#868e96",
+        STEP_TEXT="#ffffff",
+    ),
+    "dark": dict(
+        BG="#141921",
+        TEXT="#e9ecef",
+        NOTE="#adb5bd",
+        INBOUND="#40c057",
+        OUTBOUND="#da77f2",
+        EASTWEST="#ffa94d",
+        ONPREM="#f06595",
+        CONTROL="#adb5bd",
+        FAIL="#ff6b6b",
+        REGION_STROKE="#3d4a5c",
+        REGION_BG="#1b222c",
+        OCI_TEXT="#dee2e6",
+        VCN_STROKE="#e58555",
+        VCN_BG="#161c25",
+        CARD_BG="#1e2633",
+        INBOUND_BG="#162b1f",
+        OUTBOUND_BG="#291c33",
+        MUTED_LINE="#74818f",
+        MUTED_TEXT="#95a0ad",
+        STEP_TEXT="#141921",
+    ),
+}
+
+# Recolor official OCI / external icon SVGs for dark backgrounds (single-pass regex).
+_DARK_OCI_COLORS = {
+    "#2d5967": "#6ec6db",
+    "#2c5967": "#6ec6db",
+    "#aa643b": "#e58555",
+    "#bb501c": "#e58555",
+    "#161513": "#e9ecef",
+    "#ffffff": "#161c25",
+}
+_DARK_TAILSCALE_COLORS = {
+    "#1f1e1e": "#e9ecef",
+    "#fff": "#141921",
+}
+
+
+def _recolor_svg(svg, mapping):
+    pat = re.compile("|".join(re.escape(k) for k in mapping), re.IGNORECASE)
+    return pat.sub(lambda m: mapping[m.group(0).lower()], svg)
+
+
+def _dark_svg(slug, svg):
+    if slug == "grafana":
+        return svg
+    if slug == "tailscale":
+        return _recolor_svg(svg, _DARK_TAILSCALE_COLORS)
+    return _recolor_svg(svg, _DARK_OCI_COLORS)
+
+
+_ACTIVE_THEME = "light"
+
+
+def _set_theme(theme):
+    global _ACTIVE_THEME
+    _ACTIVE_THEME = theme
+    globals().update(THEMES[theme])
+
+
+_set_theme("light")
 
 MIME = {".svg": "image/svg+xml", ".png": "image/png"}
 
@@ -43,8 +122,9 @@ class Node:
 
 
 class Diagram:
-    def __init__(self, name, out=OUT):
+    def __init__(self, name, out=OUT, theme=None):
         self.name, self.out = name, out
+        self.theme = _ACTIVE_THEME if theme is None else theme
         self.els, self.files = [], {}
         self.rng = random.Random(name)
 
@@ -52,7 +132,7 @@ class Diagram:
     def _el(self, type_, x, y, w, h, **kw):
         e = dict(
             id=f"{self.name}-{type_}-{len(self.els)}", type=type_, x=x, y=y, width=w, height=h,
-            angle=0, strokeColor="#1e1e1e", backgroundColor="transparent", fillStyle="solid",
+            angle=0, strokeColor=TEXT, backgroundColor="transparent", fillStyle="solid",
             strokeWidth=2, strokeStyle="solid", roughness=1, opacity=100, groupIds=[],
             frameId=None, roundness=None, seed=self.rng.randint(1, 2**31),
             version=1, versionNonce=self.rng.randint(1, 2**31), isDeleted=False,
@@ -62,7 +142,9 @@ class Diagram:
         self.els.append(e)
         return e
 
-    def _text(self, x, y, text, size=16, color="#1e1e1e", align="left", container=None):
+    def _text(self, x, y, text, size=16, color=None, align="left", container=None):
+        if color is None:
+            color = TEXT
         lines = text.split("\n")
         w = max(len(line) for line in lines) * size * 0.55
         h = len(lines) * size * 1.25
@@ -76,7 +158,9 @@ class Diagram:
             container["boundElements"] = (container["boundElements"] or []) + [{"type": "text", "id": t["id"]}]
         return t
 
-    def _label_box(self, cx, top, text, size=14, color="#1e1e1e", width=190):
+    def _label_box(self, cx, top, text, size=14, color=None, width=190):
+        if color is None:
+            color = TEXT
         n = len(text.split("\n"))
         box = self._el("rectangle", cx - width / 2, top, width, n * size * 1.25 + 4,
                        strokeColor="transparent", strokeWidth=1)
@@ -86,7 +170,10 @@ class Diagram:
     def _file(self, path):
         fid = path.stem + "-" + path.suffix[1:]
         if fid not in self.files:
-            data = base64.b64encode(path.read_bytes()).decode()
+            raw = path.read_bytes()
+            if self.theme == "dark" and path.suffix == ".svg":
+                raw = _dark_svg(path.stem, raw.decode()).encode()
+            data = base64.b64encode(raw).decode()
             self.files[fid] = dict(id=fid, mimeType=MIME[path.suffix], created=1, lastRetrieved=1,
                                    dataURL=f"data:{MIME[path.suffix]};base64,{data}")
         return fid
@@ -103,7 +190,7 @@ class Diagram:
         return w
 
     # -- building blocks -------------------------------------------------------------
-    def icon(self, slug, cx, cy, label=None, h=56, color="#1e1e1e", width=200, size=14):
+    def icon(self, slug, cx, cy, label=None, h=56, color=None, width=200, size=14):
         """Official OCI icon centred on (cx, cy), with an optional label below it."""
         w = self._image(slug, 0, cy - h / 2, h)
         self.els[-1]["x"] = cx - w / 2
@@ -117,7 +204,7 @@ class Diagram:
         self._text(x + 12, y + 8, label, size=16, color=OCI_TEXT)
 
     def vcn(self, x, y, w, h, label):
-        self._el("rectangle", x, y, w, h, strokeColor=VCN_STROKE, backgroundColor="#ffffff",
+        self._el("rectangle", x, y, w, h, strokeColor=VCN_STROKE, backgroundColor=VCN_BG,
                  strokeStyle="dashed", strokeWidth=2, roughness=0)
         self._image("vcn-badge", x + 8, y + 8, 26)
         self._text(x + 42, y + 12, label, size=16, color=VCN_STROKE)
@@ -128,8 +215,12 @@ class Diagram:
         self._image("subnet-badge", x + 8, y + 8, 22)
         self._text(x + 34, y + 11, label, size=13, color=VCN_STROKE)
 
-    def card(self, x, y, w, h, text, color=NOTE, bg="#ffffff", size=13):
+    def card(self, x, y, w, h, text, color=None, bg=None, size=13):
         """Rounded note box, for route tables and BGP policy."""
+        if color is None:
+            color = NOTE
+        if bg is None:
+            bg = CARD_BG
         e = self._el("rectangle", x, y, w, h, strokeColor=color, backgroundColor=bg, strokeWidth=1,
                      roundness={"type": 3}, roughness=0)
         self._text(x + w / 2, y + h / 2, text, size=size, color=color, align="center", container=e)
@@ -137,10 +228,10 @@ class Diagram:
 
     def step(self, n, cx, cy, color):
         e = self._el("ellipse", cx - 13, cy - 13, 26, 26, strokeColor=color, backgroundColor=color, roughness=0)
-        self._text(cx, cy, str(n), size=14, color="#ffffff", align="center", container=e)
+        self._text(cx, cy, str(n), size=14, color=STEP_TEXT, align="center", container=e)
 
-    def note(self, x, y, text, size=13, color=NOTE):
-        self._text(x, y, text, size=size, color=color)
+    def note(self, x, y, text, size=13, color=None):
+        self._text(x, y, text, size=size, color=NOTE if color is None else color)
 
     def arrow(self, points, color, label=None, dashed=False, both=False, width=2, heads=True):
         x0, y0 = points[0]
@@ -166,11 +257,12 @@ class Diagram:
         self._text(x, y + 32, subtitle, size=14, color=NOTE)
 
     def save(self):
+        suffix = "-dark" if self.theme == "dark" else ""
         scene = dict(type="excalidraw", version=2, source="tools/diagrams/build.py",
-                     elements=self.els, appState={"viewBackgroundColor": "#ffffff", "gridSize": None},
+                     elements=self.els, appState={"viewBackgroundColor": BG, "gridSize": None},
                      files=self.files)
         self.out.mkdir(parents=True, exist_ok=True)
-        path = self.out / f"{self.name}.excalidraw"
+        path = self.out / f"{self.name}{suffix}.excalidraw"
         path.write_text(json.dumps(scene, indent=1))
         return path
 
@@ -194,7 +286,7 @@ def topology():
     nlb = d.icon("nlb", 870, 450, "Private NLB .100", h=56)
 
     drg = d.icon("drg", 1100, 680, "DRG", h=60, width=110)
-    d.arrow([drg.l, (1040, 680)], "#1e1e1e", heads=False, width=1)
+    d.arrow([drg.l, (1040, 680)], TEXT, heads=False, width=1)
 
     d.region(1220, 220, 400, 560, "Simulated on-prem")
     d.vcn(1240, 262, 360, 300, "onprem VCN 172.16.0.0/16")
@@ -288,16 +380,16 @@ def bgp_policy():
     r1 = d.icon("vm", 1290, 300, "router-1", h=64)
 
     d.arrow([(drg.r[0] + 20, 280), (cpe.l[0] - 20, 280)], CONTROL, dashed=True)
-    d.card(470, 170, 180, 50, "in FROM-OCI", color=INBOUND, bg="#ebfbee")
+    d.card(470, 170, 180, 50, "in FROM-OCI", color=INBOUND, bg=INBOUND_BG)
     d.arrow([(cpe.l[0] - 20, 320), (drg.r[0] + 20, 320)], CONTROL, dashed=True)
-    d.card(470, 380, 180, 50, "out ONPREM-ONLY", color=OUTBOUND, bg="#f8f0fc")
+    d.card(470, 380, 180, 50, "out ONPREM-ONLY", color=OUTBOUND, bg=OUTBOUND_BG)
 
     d.arrow([(r1.l[0] - 20, 280), (cpe.r[0] + 20, 280)], CONTROL, dashed=True)
-    d.card(790, 170, 180, 50, "in FROM-ROUTERS", color=INBOUND, bg="#ebfbee")
-    d.card(1060, 170, 180, 50, "out TO-CPE", color=OUTBOUND, bg="#f8f0fc")
+    d.card(790, 170, 180, 50, "in FROM-ROUTERS", color=INBOUND, bg=INBOUND_BG)
+    d.card(1060, 170, 180, 50, "out TO-CPE", color=OUTBOUND, bg=OUTBOUND_BG)
     d.arrow([(cpe.r[0] + 20, 320), (r1.l[0] - 20, 320)], CONTROL, dashed=True)
-    d.card(790, 380, 180, 50, "out ONPREM-ONLY", color=OUTBOUND, bg="#f8f0fc")
-    d.card(1060, 380, 180, 50, "in FROM-CPE", color=INBOUND, bg="#ebfbee")
+    d.card(790, 380, 180, 50, "out ONPREM-ONLY", color=OUTBOUND, bg=OUTBOUND_BG)
+    d.card(1060, 380, 180, 50, "in FROM-CPE", color=INBOUND, bg=INBOUND_BG)
 
     d.legend(40, 480, [(CONTROL, "BGP updates", True), (INBOUND, "accept", False, False),
                        (OUTBOUND, "send", False, False)])
@@ -314,10 +406,10 @@ def bgp_prepend():
 
     d.arrow([r1.r, drg.l], ONPREM, width=3)
     d.arrow([drg.at("r", -18), (720, 312), (720, 220), (940, 220), (940, 312), cpe.at("l", -18)], ONPREM, width=4)
-    d.arrow([drg.at("r", 18), (720, 348), (720, 440), (940, 440), (940, 348), cpe.at("l", 18)], "#adb5bd", width=2, heads=False)
+    d.arrow([drg.at("r", 18), (720, 348), (720, 440), (940, 440), (940, 348), cpe.at("l", 18)], MUTED_LINE, width=2, heads=False)
     d.note(745, 160, "tunnel 1 · AS path 65010", color=ONPREM, size=15)
-    d.note(745, 455, "tunnel 2 · AS path 65010 65010 65010", color="#868e96", size=15)
-    d.legend(40, 540, [(ONPREM, "traffic to on-prem", False), ("#adb5bd", "backup", False, False)])
+    d.note(745, 455, "tunnel 2 · AS path 65010 65010 65010", color=MUTED_TEXT, size=15)
+    d.legend(40, 540, [(ONPREM, "traffic to on-prem", False), (MUTED_LINE, "backup", False, False)])
     return d
 
 
@@ -592,8 +684,17 @@ def bgp_troubleshooting():
 DIAGRAMS = [topology, vpn_tunnels, bgp_sessions, bgp_policy, bgp_prepend, ecmp, drg_routing, lb_flows, tailscale, tailscale_k8s_operator, tailscale_k8s_manual, calico_bgp, frr_logs, bfd, bgp_troubleshooting]
 
 if __name__ == "__main__":
-    wanted = set(sys.argv[1:])
-    for fn in DIAGRAMS:
-        d = fn()
-        if not wanted or any(w in d.name for w in wanted):
-            print(d.save())
+    args = sys.argv[1:]
+    themes = ("light", "dark")
+    if "--theme" in args:
+        idx = args.index("--theme")
+        choice = args[idx + 1]
+        del args[idx : idx + 2]
+        themes = ("light", "dark") if choice == "both" else (choice,)
+    wanted = set(args)
+    for theme in themes:
+        _set_theme(theme)
+        for fn in DIAGRAMS:
+            d = fn()
+            if not wanted or any(w in d.name for w in wanted):
+                print(d.save())

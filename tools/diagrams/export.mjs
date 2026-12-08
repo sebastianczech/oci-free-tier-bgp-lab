@@ -8,6 +8,8 @@ import puppeteer from "puppeteer";
 const args = process.argv.slice(2);
 const pngIdx = args.indexOf("--png-dir");
 const pngDir = pngIdx >= 0 ? args.splice(pngIdx, 2)[1] : null;
+const pngOnlyIdx = args.indexOf("--png-only");
+const pngOnlyAll = pngOnlyIdx >= 0 ? Boolean(args.splice(pngOnlyIdx, 1).length) : false;
 
 const HTML = `<!doctype html><html><head><meta charset="utf-8">
 <script src="https://unpkg.com/react@18.2.0/umd/react.production.min.js"></script>
@@ -21,8 +23,12 @@ await page.setContent(HTML, { waitUntil: "networkidle0" });
 await page.waitForFunction(() => window.ExcalidrawLib?.exportToSvg);
 
 for (const file of args) {
+  const isDarkVariant = file.endsWith("-dark.excalidraw");
+  const wantSvg = !(pngOnlyAll || isDarkVariant);
+  const wantPng = Boolean(pngDir);
+  if (!wantSvg && !wantPng) continue;
   const scene = JSON.parse(fs.readFileSync(file, "utf8"));
-  const { svg, png } = await page.evaluate(async (scene, wantPng) => {
+  const { svg, png } = await page.evaluate(async (scene, wantSvg, wantPng) => {
     const L = window.ExcalidrawLib;
     // Recompute text dimensions with the real font metrics.
     const elements = L.restoreElements(scene.elements, null, { refreshDimensions: true });
@@ -51,21 +57,24 @@ for (const file of args) {
       t.y = cy - t.height / 2;
     }
     const appState = { ...scene.appState, exportEmbedScene: true, exportBackground: true };
-    const svgEl = await L.exportToSvg({ elements, appState, files: scene.files });
+    const svgEl = wantSvg ? await L.exportToSvg({ elements, appState, files: scene.files }) : null;
     let png = null;
     if (wantPng) {
       const blob = await L.exportToBlob({ elements, appState: { ...appState, exportEmbedScene: false }, files: scene.files, mimeType: "image/png", exportPadding: 20 });
       png = await new Promise((r) => { const fr = new FileReader(); fr.onload = () => r(fr.result); fr.readAsDataURL(blob); });
     }
-    return { svg: svgEl.outerHTML, png };
-  }, scene, Boolean(pngDir));
+    return { svg: svgEl ? svgEl.outerHTML : null, png };
+  }, scene, wantSvg, wantPng);
 
-  const out = file.replace(/\.excalidraw$/, ".excalidraw.svg");
-  fs.writeFileSync(out, svg);
-  console.log("wrote", out);
+  if (wantSvg && svg) {
+    const out = file.replace(/\.excalidraw$/, ".excalidraw.svg");
+    fs.writeFileSync(out, svg);
+    console.log("wrote", out);
+  }
   if (pngDir && png) {
     const pngOut = path.join(pngDir, path.basename(file, ".excalidraw") + ".png");
     fs.writeFileSync(pngOut, Buffer.from(png.split(",")[1], "base64"));
+    if (!wantSvg) console.log("wrote", pngOut);
   }
 }
 await browser.close();

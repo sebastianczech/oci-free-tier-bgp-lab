@@ -36,9 +36,39 @@ const lessonUrls = new Map(
   ),
 );
 
+const availableDiagrams = new Set(await readdir(diagramsDir));
 const usedDiagrams = new Set();
-/** @type {Record<string, { diagrams: { src: string, alt: string }[], exercises: { id: string, title: string, commands: { host: string, code: string, lang: string, context?: string }[] }[], configs: { path: string, lang: string, content: string, githubUrl: string }[] }>} */
+/** @type {Record<string, { diagrams: { src: string, darkSrc?: string, alt: string }[], exercises: { id: string, title: string, commands: { host: string, code: string, lang: string, context?: string }[] }[], configs: { path: string, lang: string, content: string, githubUrl: string }[] }>} */
 const labData = {};
+
+const darkDiagramName = (name) => name.replace(/(\.[^.]+)$/, '-dark$1');
+
+function darkDiagramSrc(src) {
+  const name = path.posix.basename(src);
+  const darkName = darkDiagramName(name);
+  return darkName !== name && availableDiagrams.has(darkName) ? `/diagrams/${darkName}` : undefined;
+}
+
+const escapeHtmlAttr = (value) =>
+  value
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+
+/** Rewrites `/diagrams/*.png` embeds to theme-aware dual <img> pairs when a `-dark` variant exists. */
+function renderThemeAwareDiagrams(markdown) {
+  return outsideCode(markdown, (text) =>
+    text.replace(/!\[([^\]]*)\]\((\/diagrams\/[^)\s]+)\)/g, (match, alt, src) => {
+      const darkSrc = darkDiagramSrc(src);
+      if (!darkSrc) return match;
+      const safeAlt = escapeHtmlAttr(alt);
+      const safeSrc = escapeHtmlAttr(src);
+      const safeDark = escapeHtmlAttr(darkSrc);
+      return `<span class="diagram-pair" data-diagram-light="${safeSrc}" data-diagram-dark="${safeDark}"><img src="${safeSrc}" alt="${safeAlt}" class="diagram-light" loading="lazy" decoding="async" /><img src="${safeDark}" alt="${safeAlt}" class="diagram-dark" loading="lazy" decoding="async" /></span>`;
+    }),
+  );
+}
 
 /** Rewrites one link or image target from article-relative to site URLs. */
 function rewriteTarget(target) {
@@ -211,7 +241,9 @@ function extractLabData(rewritten) {
   const diagrams = [];
   outsideCode(rewritten, (text) => {
     for (const match of text.matchAll(/!\[([^\]]*)\]\((\/diagrams\/[^)\s]+)\)/g)) {
-      diagrams.push({ alt: match[1], src: match[2] });
+      const src = match[2];
+      const darkSrc = darkDiagramSrc(src);
+      diagrams.push(darkSrc ? { alt: match[1], src, darkSrc } : { alt: match[1], src });
     }
     return text;
   });
@@ -388,8 +420,9 @@ async function buildLesson(module, lesson, order) {
     source: sourcePath,
   });
 
+  const lessonMarkdown = renderThemeAwareDiagrams(rewritten);
   const out = path.join(contentDir, module.slug, `${lesson.slug}.md`);
-  await writeFile(out, `---\n${frontmatter}\n---\n\n${rewritten}`);
+  await writeFile(out, `---\n${frontmatter}\n---\n\n${lessonMarkdown}`);
 }
 
 const exists = (p) =>
@@ -433,8 +466,14 @@ for (const module of published) {
   }
 }
 
+let copiedDarkDiagrams = 0;
 for (const name of usedDiagrams) {
   await copyFile(path.join(diagramsDir, name), path.join(publicDiagramsDir, name));
+  const darkName = darkDiagramName(name);
+  if (darkName !== name && availableDiagrams.has(darkName)) {
+    await copyFile(path.join(diagramsDir, darkName), path.join(publicDiagramsDir, darkName));
+    copiedDarkDiagrams += 1;
+  }
 }
 
 await writeFile(labDataPath, JSON.stringify(labData, null, 2));
@@ -443,5 +482,5 @@ const lessons = published.reduce((n, m) => n + m.lessons.length, 0);
 const totalConfigs = Object.values(labData).reduce((n, d) => n + d.configs.length, 0);
 const totalExercises = Object.values(labData).reduce((n, d) => n + d.exercises.length, 0);
 console.log(
-  `sync-content: ${published.length} module(s), ${lessons} lesson(s), ${usedDiagrams.size} diagram(s), ${totalExercises} exercise(s), ${totalConfigs} config(s)`,
+  `sync-content: ${published.length} module(s), ${lessons} lesson(s), ${usedDiagrams.size} diagram(s) (+${copiedDarkDiagrams} dark), ${totalExercises} exercise(s), ${totalConfigs} config(s)`,
 );

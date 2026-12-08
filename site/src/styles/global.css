@@ -290,7 +290,21 @@ pre.astro-code span {
   color: var(--shiki-dark) !important;
 }
 
-/* Diagrams sit on a clean drafting sheet; in NOC Dark mode they keep a deliberate paper mat. */
+/* Theme-aware diagram pairs: swap cleanly with the `.dark` class on <html>. */
+.diagram-pair {
+  display: contents;
+}
+.diagram-dark {
+  display: none !important;
+}
+.dark .diagram-light {
+  display: none !important;
+}
+.dark .diagram-dark {
+  display: block !important;
+}
+
+/* Diagrams sit on a drafting sheet in Light Blueprint and a matching #141921 slate frame in NOC Dark. */
 .prose img[src^='/diagrams/'] {
   cursor: zoom-in;
   transition: box-shadow 150ms ease, border-color 150ms ease;
@@ -305,7 +319,13 @@ pre.astro-code span {
   border: 1px solid var(--border);
   background: #fbfaf5;
 }
-.dark .prose img[src^='/diagrams/'] {
-  padding: 0.5rem;
+.dark .prose img[src^='/diagrams/'],
+.dark .diagram-sheet {
+  background: #141921;
+  border-color: var(--border);
   box-shadow: 0 6px 24px oklch(0 0 0 / 0.35);
+}
+.dark .prose img[src^='/diagrams/']:hover {
+  border-color: color-mix(in oklch, var(--primary) 55%, var(--border));
+  box-shadow: 0 6px 24px oklch(0 0 0 / 0.45);
 }

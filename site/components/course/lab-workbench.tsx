@@ -13,7 +13,7 @@ import {
   Network,
   Terminal,
 } from 'lucide-react';
-import type { LabHost, LessonLabData, Level, ModuleInfo } from '@/lib/course';
+import type { LabDiagram, LabHost, LessonLabData, Level, ModuleInfo } from '@/lib/course';
 import { toggleExercise, useProgress } from '@/lib/progress';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -63,6 +63,45 @@ const HOST_META: Record<LabHost, { label: string; badgeClass: string; hint: stri
     hint: 'Oracle Cloud Console / DRG',
   },
 };
+
+function DiagramImage({
+  diagram,
+  onClick,
+  className,
+}: {
+  diagram: LabDiagram;
+  onClick?: () => void;
+  className?: string;
+}) {
+  if (!diagram.darkSrc) {
+    return (
+      /* eslint-disable-next-line @next/next/no-img-element */
+      <img src={diagram.src} alt={diagram.alt} onClick={onClick} className={className} />
+    );
+  }
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={diagram.src}
+        alt={diagram.alt}
+        loading="lazy"
+        decoding="async"
+        onClick={onClick}
+        className={cn('diagram-light', className)}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={diagram.darkSrc}
+        alt={diagram.alt}
+        loading="lazy"
+        decoding="async"
+        onClick={onClick}
+        className={cn('diagram-dark', className)}
+      />
+    </>
+  );
+}
 
 function CopyButton({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [copied, setCopied] = useState(false);
@@ -131,7 +170,7 @@ export function LabWorkbench({
   const [draggingSplit, setDraggingSplit] = useState(false);
   const [selectedHost, setSelectedHost] = useState<LabHost | 'all'>('all');
   const [selectedConfigIdx, setSelectedConfigIdx] = useState(0);
-  const [zoomDiagram, setZoomDiagram] = useState<{ src: string; alt: string } | null>(null);
+  const [zoomDiagram, setZoomDiagram] = useState<LabDiagram | null>(null);
   const [topologyOpen, setTopologyOpen] = useState(false);
   const splitContainerRef = useRef<HTMLDivElement>(null);
 
@@ -258,10 +297,8 @@ export function LabWorkbench({
               {labData.diagrams.map((d) => (
                 <figure key={d.src} className="flex flex-col gap-2">
                   <div className="diagram-sheet group relative overflow-hidden p-2">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={d.src}
-                      alt={d.alt}
+                    <DiagramImage
+                      diagram={d}
                       onClick={() => setZoomDiagram(d)}
                       className="h-auto w-full cursor-zoom-in rounded-md"
                     />
@@ -565,7 +602,11 @@ export function LabWorkbench({
             onClick={(e) => {
               const target = e.target;
               if (target instanceof HTMLImageElement && target.src) {
-                setZoomDiagram({ src: target.getAttribute('src') || target.src, alt: target.alt || '' });
+                const pair = target.closest('[data-diagram-light]');
+                const lightSrc =
+                  pair?.getAttribute('data-diagram-light') || target.getAttribute('src') || target.src;
+                const darkSrc = pair?.getAttribute('data-diagram-dark') || undefined;
+                setZoomDiagram({ src: lightSrc, darkSrc, alt: target.alt || '' });
               }
             }}
           >
@@ -643,8 +684,7 @@ export function LabWorkbench({
           </DialogHeader>
           {zoomDiagram && (
             <div className="diagram-sheet p-3">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={zoomDiagram.src} alt={zoomDiagram.alt} className="h-auto w-full rounded" />
+              <DiagramImage diagram={zoomDiagram} className="h-auto w-full rounded" />
             </div>
           )}
         </DialogContent>
