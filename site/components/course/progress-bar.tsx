@@ -3,20 +3,19 @@ import { quizPassed, useProgress } from '@/lib/progress';
 import { cn } from '@/lib/utils';
 
 /**
- * Progress over a set of lessons and quizzes, drawn as an ASCII bar: [######......] 50%.
+ * Progress over a set of lessons and quizzes.
  * A passed quiz counts as one more step, so a module is only at 100% when its quiz is passed too.
  */
 export function ProgressBar({
   lessons,
   quizzes = [],
   label,
-  width = 20,
   className,
 }: {
   lessons: string[];
   quizzes?: string[];
   label?: string;
-  /** The bar's length in characters. */
+  /** Kept optional for backwards compatibility. */
   width?: number;
   className?: string;
 }) {
@@ -26,27 +25,32 @@ export function ProgressBar({
     lessons.filter((l) => progress.lessons.includes(l)).length +
     quizzes.filter((q) => quizPassed(progress.quizzes[q])).length;
   const value = total === 0 ? 0 : Math.round((done / total) * 100);
-  const filled = Math.round((value / 100) * width);
+  const complete = value === 100 && total > 0;
 
   return (
     <div
       role="progressbar"
-      aria-label={label}
+      aria-label={label ?? 'Course progress'}
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={value}
-      className={cn('flex flex-col gap-1 font-mono text-xs', className)}
+      className={cn('flex flex-col gap-1.5', className)}
     >
-      {label && <span className="text-muted-foreground">{label}</span>}
-      <span className="flex items-center gap-2 whitespace-pre" aria-hidden>
-        <span>
-          <span className="text-muted-foreground">[</span>
-          <span className={value === 100 ? 'text-established' : 'text-primary'}>{'#'.repeat(filled)}</span>
-          <span className="text-muted-foreground/40">{'.'.repeat(width - filled)}</span>
-          <span className="text-muted-foreground">]</span>
+      <div className="flex items-center justify-between gap-2 text-xs">
+        {label ? <span className="text-muted-foreground">{label}</span> : <span />}
+        <span className={cn('font-mono tabular-nums', complete ? 'font-semibold text-established' : 'text-muted-foreground')}>
+          {done}/{total} · {value}%
         </span>
-        <span className="ms-auto tabular-nums">{String(value).padStart(3, ' ')}%</span>
-      </span>
+      </div>
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+        <div
+          className={cn(
+            'h-full rounded-full transition-all duration-300',
+            complete ? 'bg-established' : value > 0 ? 'bg-connecting' : 'bg-transparent',
+          )}
+          style={{ width: `${value}%` }}
+        />
+      </div>
     </div>
   );
 }
