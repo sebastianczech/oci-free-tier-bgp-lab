@@ -4,40 +4,18 @@ import { course } from '@/course.config.mjs';
 import { getModules } from '@/lib/course';
 import { githubUrl } from '@/lib/shared';
 import { buttonVariants } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { BgpStates } from '@/components/course/bgp-states';
 import { CourseCta } from '@/components/course/course-cta';
 import { HomeWorkbench } from '@/components/course/home-workbench';
 import { cn } from '@/lib/utils';
 
 const modules = getModules();
-const publishedModules = modules.filter((m) => m.published);
-const lessonCount = publishedModules.reduce((sum, m) => sum + m.lessons.length, 0);
-
-const FACTS = [
-  ['$0', 'Oracle Cloud Always Free'],
-  ['2 VMs', 'on-prem cpe and hub router-1'],
-  [`${lessonCount} ${lessonCount === 1 ? 'lesson' : 'lessons'}`, 'with hands-on lab exercises'],
-  ['3 clouds', 'OCI, with Azure & AWS mappings'],
-];
 ---
 
 <BaseLayout description={course.tagline} currentPath="/">
-  <main class="mx-auto flex w-full max-w-6xl flex-col gap-12 px-4 py-10 sm:px-6 sm:py-14">
-    {/* Blueprint Field Manual Hero */}
-    <section class="blueprint-grid relative overflow-hidden rounded-2xl border bg-card px-6 py-10 sm:px-10 sm:py-12">
-      <div class="flex flex-col gap-6">
-        <div class="flex flex-wrap items-center gap-2">
-          <Badge variant="outline" className="gap-1.5 bg-background/80 font-mono text-xs">
-            AS 65010 ↔ AS 31898 ↔ AS 65020
-          </Badge>
-          <Badge variant="secondary" className="font-mono text-xs">
-            Field Manual · OCI Always Free
-          </Badge>
-        </div>
-
-        <BgpStates client:load className="justify-start" />
-
+  <main class="mx-auto flex w-full max-w-6xl flex-col gap-10 px-4 py-8 sm:px-6 sm:py-10">
+    {/* Blueprint Hero */}
+    <section class="blueprint-grid relative overflow-hidden rounded-2xl border bg-card px-6 py-8 sm:px-10 sm:py-10">
+      <div class="flex flex-col gap-5">
         <div class="flex flex-col gap-3">
           <h1 class="text-4xl font-bold tracking-tight sm:text-5xl">{course.name}</h1>
           <p class="max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
@@ -49,27 +27,15 @@ const FACTS = [
 
         <div class="flex flex-wrap items-center gap-3">
           <CourseCta client:load modules={modules} />
-          <a href="/docs" class={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'px-5')}>
-            Course overview
-          </a>
           <a
             href={githubUrl}
             target="_blank"
             rel="noreferrer"
-            class={cn(buttonVariants({ size: 'lg', variant: 'ghost' }), 'px-4 text-muted-foreground')}
+            class={cn(buttonVariants({ size: 'lg', variant: 'outline' }), 'px-5')}
           >
             Lab on GitHub ↗
           </a>
         </div>
-
-        <dl class="mt-2 grid grid-cols-2 gap-3 border-t pt-6 sm:grid-cols-4">
-          {FACTS.map(([value, label]) => (
-            <div class="rounded-lg border bg-background/85 px-3.5 py-3">
-              <dt class="font-mono text-xl font-semibold text-foreground">{value}</dt>
-              <dd class="mt-0.5 text-xs text-muted-foreground">{label}</dd>
-            </div>
-          ))}
-        </dl>
       </div>
     </section>
 
