@@ -144,7 +144,7 @@ kubectl apply -f manifests/manual/subnet-router.yaml
 ts subnet-router debug prefs | grep -A3 AdvertiseRoutes
 ```
 
-Approve `bgp-lab-subnet-router`'s two routes on *Machines*. If part 12's Connector still runs, both devices now offer the same routes. Tailscale makes one of them the primary router and keeps the other as a standby, and `tailscale status --json` on the laptop shows which one has them under `PrimaryRoutes`. Delete the Connector (`kubectl delete -f manifests/operator/connector.yaml`) and the standby takes over.
+Approve `bgp-lab-subnet-router`'s two routes on *Machines*. If part 12's Connector still runs, both devices now offer the same routes. Tailscale makes one of them the primary router and keeps the other as a standby, and `tailscale status --json` on the laptop shows which one has them under `PrimaryRoutes`. Delete the Connector (`kubectl delete -f manifests/operator/connector.yaml --ignore-not-found`) and the standby takes over.
 
 From the cpe, with routes accepted (`sudo tailscale set --accept-routes`):
 

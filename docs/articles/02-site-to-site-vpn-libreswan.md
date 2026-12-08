@@ -108,12 +108,12 @@ Back up the secrets file and break the key for tunnel 1 (the first line):
 ```bash
 sudo cp /etc/ipsec.d/oci-ipsec.secrets /root/oci-ipsec.secrets.bak
 sudo sed -i '1s/PSK "/PSK "x/' /etc/ipsec.d/oci-ipsec.secrets
-sudo ipsec auto --rereadsecrets
-sudo ipsec auto --down oci-tunnel-1
-sudo ipsec auto --up oci-tunnel-1
+sudo ipsec rereadsecrets
+sudo ipsec down oci-tunnel-1
+sudo ipsec up oci-tunnel-1
 ```
 
-The `--up` fails in the IKE_AUTH exchange with `AUTHENTICATION_FAILED`. It prints pluto's progress straight to your terminal, so the error shows up there, on a line that starts with `"oci-tunnel-1" #<n>:` (the exact wording depends on the Libreswan version). Press Ctrl+C to get your prompt back. (On Libreswan 4.x/5.x, `ipsec auto --up/--down/--rereadsecrets` prints a deprecation notice in favor of `ipsec up`, `ipsec down` and `ipsec rereadsecrets`, though both work on Ubuntu 24.04.) Pluto also logs to the systemd journal, so you can find the error again later, or follow it live in a second session with `-f`:
+The `ipsec up` fails in the IKE_AUTH exchange with `AUTHENTICATION_FAILED`. It prints pluto's progress straight to your terminal, so the error shows up there, on a line that starts with `"oci-tunnel-1" #<n>:` (the exact wording depends on the Libreswan version). Press Ctrl+C to get your prompt back. (Older Libreswan releases used `ipsec auto --up`, `--down` and `--rereadsecrets`; on Libreswan 4.x/5.x those are deprecated in favor of the shorter subcommands above.) Pluto also logs to the systemd journal, so you can find the error again later, or follow it live in a second session with `-f`:
 
 ```bash
 sudo journalctl -u ipsec --since "5 min ago" | grep -E "oci-tunnel-1|AUTHENTICATION_FAILED"
@@ -126,8 +126,8 @@ Clean up:
 
 ```bash
 sudo cp /root/oci-ipsec.secrets.bak /etc/ipsec.d/oci-ipsec.secrets
-sudo ipsec auto --rereadsecrets
-sudo ipsec auto --up oci-tunnel-1
+sudo ipsec rereadsecrets
+sudo ipsec up oci-tunnel-1
 ```
 
 ### Exercise 4: The metadata rule blocks BGP

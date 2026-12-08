@@ -44,7 +44,7 @@ sudo vtysh -c "show bfd peers"        # empty: no BFD sessions yet
 
 The restart re-reads `frr.conf`, so any hand-made changes from earlier exercises are gone. Wait until `show bgp summary` shows all sessions Established again.
 
-If you set up [part 9](09-frr-logs-grafana-cloud.md), turn on `bgp log-neighbor-changes` on both VMs again (exercise 1 there): the restart dropped it. The exercises below are easier to follow in Grafana with `{job="bgp-lab"} |= "ADJCHANGE"`. Without Grafana, run `watch -n 1 'sudo vtysh -c "show bgp summary"'` in a second SSH session.
+If you set up Grafana Cloud logging ([FRR logs in Grafana Cloud](09-frr-logs-grafana-cloud.md), optional), turn on `bgp log-neighbor-changes` on both VMs again (exercise 1 there): the restart dropped it. The exercises below are easier to follow in Grafana with `{job="bgp-lab"} |= "ADJCHANGE"`. Without Grafana, run `watch -n 1 'sudo vtysh -c "show bgp summary"'` in a second SSH session.
 
 ## Exercises
 

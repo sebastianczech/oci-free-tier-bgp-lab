@@ -43,7 +43,7 @@ By default, FRR suppresses sending a prefix back to the exact neighbor it select
 **Azure link:** this is why an NVA can't hand Azure Route Server back a route that ARS learned from the VPN/ER gateway: the path already contains 65515, so ARS drops it.
 **AWS link:** the same eBGP rule applies to the Amazon-side ASN of a virtual private gateway or Transit Gateway: a path that already contains it is dropped.
 
-Clean up: `no ip prefix-list ONPREM permit 10.0.0.0/16 le 24` on the cpe, then the two soft clears.
+Clean up: `no ip prefix-list ONPREM permit 10.0.0.0/16 le 24` on the cpe, then the two soft clears, and verify with `show ip prefix-list ONPREM` that only the two on-prem prefixes remain.
 
 ### Exercise 2: Tunnel preference with AS-path prepending
 
@@ -88,14 +88,14 @@ show bgp ipv4 unicast 10.0.1.0/24
 show ip route bgp
 ```
 
-`show bgp ipv4 unicast 10.0.1.0/24` lists two paths. The one from 169.254.21.1, with the default local-preference 100, is `best`; the one from 169.254.22.1 shows `localpref 50`. The paths are no longer equal, so ECMP is gone and `show ip route bgp` has one next hop per hub subnet, through `vti1`. With exercise 2 still in place, both directions now use tunnel 1 and tunnel 2 is a real backup. Take tunnel 1 down with `sudo ipsec auto --down oci-tunnel-1` and both directions move to tunnel 2.
+`show bgp ipv4 unicast 10.0.1.0/24` lists two paths. The one from 169.254.21.1, with the default local-preference 100, is `best`; the one from 169.254.22.1 shows `localpref 50`. The paths are no longer equal, so ECMP is gone and `show ip route bgp` has one next hop per hub subnet, through `vti1`. With exercise 2 still in place, both directions now use tunnel 1 and tunnel 2 is a real backup. Take tunnel 1 down with `sudo ipsec down oci-tunnel-1` and both directions move to tunnel 2.
 
 The route-map has only one `permit` entry, and it matches `HUB`, so it filters the same prefixes as `FROM-OCI`. Anything it didn't match would be dropped.
 
 **Azure link:** on-prem sets local-preference on routes learned from the two Azure VPN or ExpressRoute paths to pick the primary path *to* Azure.
 **AWS link:** the same for routes learned from the two tunnels (or Direct Connect vs VPN): the customer gateway decides with local-preference.
 
-Clean up: `no neighbor 169.254.22.1 route-map OCI-T2-IN in` (the neighbor falls back to the peer-group's `FROM-OCI`), `no route-map OCI-T2-IN`, then `clear bgp 169.254.22.1 soft in`. Clean up exercise 2 too if you kept it, and bring tunnel 1 back with `sudo ipsec auto --up oci-tunnel-1`.
+Clean up: `no neighbor 169.254.22.1 route-map OCI-T2-IN in` (the neighbor falls back to the peer-group's `FROM-OCI`), `no route-map OCI-T2-IN`, then `clear bgp 169.254.22.1 soft in`. Clean up exercise 2 too if you kept it, and bring tunnel 1 back with `sudo ipsec up oci-tunnel-1`.
 
 ### Exercise 4: The route that goes nowhere
 

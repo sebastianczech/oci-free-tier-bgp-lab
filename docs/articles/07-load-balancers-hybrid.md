@@ -91,7 +91,7 @@ Clean up: `sudo systemctl start nginx`, and wait for both backends to turn *OK*.
 
 ## Where to go next
 
-Run `terraform destroy` when you're done. [Part 8](08-tailscale-subnet-router.md) connects your laptop to the lab as a remote on-prem user, still for free. To take the lab further, mostly beyond Always Free:
+Run `terraform destroy` when you're done, or keep the lab running for the next topics: faster failure detection and troubleshooting ([BFD](10-bfd-fast-failover.md) and [BGP troubleshooting](11-bgp-troubleshooting.md)), or remote access over WireGuard ([Tailscale subnet router](08-tailscale-subnet-router.md), in the optional Access and observability module) — still for free. To take the lab further, mostly beyond Always Free:
 
 - **An NVA in the path.** Two router VMs behind a transparent NLB, with the DRG attachment's route table pointing at the NLB. It needs Ampere A1 capacity for the extra VMs. Oracle's Palo Alto active/active reference architecture shows the pattern.
 - **FastConnect.** The same DRG, BGP and route tables, over a private circuit instead of the internet. The BGP lessons from parts 3 and 4 carry over unchanged.

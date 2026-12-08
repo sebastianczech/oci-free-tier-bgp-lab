@@ -189,7 +189,7 @@ Keep `log-neighbor-changes` on for the other exercises. Clean up: `no bgp log-ne
 Take tunnel 1 down on the cpe and follow what happens:
 
 ```bash
-sudo ipsec auto --down oci-tunnel-1
+sudo ipsec down oci-tunnel-1
 ```
 
 ```logql
@@ -201,9 +201,9 @@ Questions to answer from the logs alone:
 - How long after pluto's messages does bgpd log the DRG neighbor 169.254.21.1 as `Down`? Why the delay? ([Part 5](05-ecmp-two-tunnels.md) explains the hold timer.)
 - Does the session between the cpe and router-1 go down? Why not?
 
-Then take tunnel 2 down as well: `sudo ipsec auto --down oci-tunnel-2`. Now the cpe has no route to the hub. Within about 3 minutes, both VMs log their session to each other as `Down`. The messages still arrive in Grafana, because Alloy doesn't use the tunnels.
+Then take tunnel 2 down as well: `sudo ipsec down oci-tunnel-2`. Now the cpe has no route to the hub. Within about 3 minutes, both VMs log their session to each other as `Down`. The messages still arrive in Grafana, because Alloy doesn't use the tunnels.
 
-Clean up: `sudo ipsec auto --up oci-tunnel-1` and `sudo ipsec auto --up oci-tunnel-2`, then wait for `ADJCHANGE ... Up` from both VMs.
+Clean up: `sudo ipsec up oci-tunnel-1` and `sudo ipsec up oci-tunnel-2`, then wait for `ADJCHANGE ... Up` from both VMs.
 
 ### Exercise 3: Debug logs, briefly
 

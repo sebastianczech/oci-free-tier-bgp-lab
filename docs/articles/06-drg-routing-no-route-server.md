@@ -96,7 +96,7 @@ The ping now works. In the console, *DRG → DRG route tables → (the IPSec tab
 
 This is the pattern Oracle documents as transit routing through a private IP in a hub VCN, usually with a firewall as the target. Note what is still missing compared with Route Server: if router-1 started advertising a new prefix, someone would have to add it to both route tables by hand.
 
-Clean up: `git checkout -- vpn.tf network.tf compute.tf` and `terraform apply`, or keep the changes and run `terraform destroy` at the end.
+Clean up: `git checkout -- vpn.tf network.tf compute.tf` and `terraform apply` before moving on to later parts (parts 8 and 14 modify `network.tf` too), or keep the changes only if you plan to run `terraform destroy` at the end.
 
 ## Azure and AWS equivalents
 

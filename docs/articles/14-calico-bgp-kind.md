@@ -236,11 +236,12 @@ Clean up: `kubectl delete -f manifests/calico/policy.yaml`.
 
 ## Tear down
 
-1. Undo exercise 5 on the OCI side. On the cpe, stop accepting routes. On your machine, revert the hub and reset the cpe's FRR, which drops the hand-made session and prefix-list entry, as in part 8 (if `tailscale_auth_key` is set, Terraform also re-runs `cpe_tailscale[0]` because it depends on `cpe_config`):
+1. Undo exercise 5 on the OCI side. On the cpe, stop accepting routes. On your machine, check `git diff network.tf` first — if you kept changes from earlier parts (like `drg_ingress` from part 6), remove only the blocks added in exercise 5 instead of running `git checkout -- network.tf`. Then revert the hub and reset the cpe's FRR, which drops the hand-made session and prefix-list entry, as in part 8 (if `tailscale_auth_key` is set, Terraform also re-runs `cpe_tailscale[0]` because it depends on `cpe_config`):
 
    ```bash
    sudo tailscale set --accept-routes=false                       # on the cpe
-   git checkout -- network.tf                                     # in the repo root
+   git diff network.tf                                            # in the repo root
+   git checkout -- network.tf                                     # if only exercise 5 touched it
    terraform apply -replace='terraform_data.cpe_config'
    ```
 

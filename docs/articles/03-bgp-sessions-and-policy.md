@@ -85,10 +85,10 @@ All three neighbors should show a number in `State/PfxRcd`, which means *Establi
 Now take one tunnel down. Its session drops, and the hub stays reachable over the other one:
 
 ```bash
-sudo ipsec auto --down oci-tunnel-1
+sudo ipsec down oci-tunnel-1
 sudo vtysh -c "show bgp summary"           # 169.254.21.1 Active/Connect, 169.254.22.1 still up
 curl -s http://10.0.1.100                  # still works through vti2
-sudo ipsec auto --up oci-tunnel-1
+sudo ipsec up oci-tunnel-1
 ```
 
 In the console, *Site-to-Site VPN → Tunnels* shows tunnel 1 *Down* and its BGP status *Down*.

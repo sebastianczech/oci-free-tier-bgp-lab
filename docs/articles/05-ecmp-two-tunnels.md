@@ -136,13 +136,13 @@ ECMP on the cpe sends flows to every next hop BGP installed, whether the tunnel 
 ip route get 10.0.1.11                       # e.g. dev vti1
 ping -D -O -i 0.5 10.0.1.11                  # -O prints "no answer yet" for every lost reply
 # cpe, session 2
-sudo ipsec auto --down oci-tunnel-1          # the tunnel from ip route get
+sudo ipsec down oci-tunnel-1                 # the tunnel from ip route get
 watch -n 5 'sudo vtysh -c "show bgp summary"'
 ```
 
 The ping stops. The cpe keeps sending it into `vti1`, where there is no IPSec SA any more, until the BGP session over tunnel 1 expires and FRR removes that next hop. With `frr defaults traditional` the cpe offers a 180-second hold time, and the peers use the lower of the two offers. `sudo vtysh -c "show bgp neighbors 169.254.21.1" | grep -i hold` shows the value agreed. Count the timestamps between the last reply and the first new one.
 
-Bring the tunnel back with `sudo ipsec auto --up oci-tunnel-1` and wait for the session to be Established. Then lower the timers on both DRG sessions and repeat:
+Bring the tunnel back with `sudo ipsec up oci-tunnel-1` and wait for the session to be Established. Then lower the timers on both DRG sessions and repeat:
 
 ```
 # cpe
@@ -159,7 +159,7 @@ The outage now ends within about 30 seconds, if the DRG accepted the shorter hol
 **Azure link:** an active-active VPN gateway fails over the same way: BGP removes the paths of the dead tunnel.
 **AWS link:** AWS also prefers healthy tunnels: tunnel health takes precedence over every other routing attribute.
 
-Clean up: `sudo ipsec auto --up oci-tunnel-1` if the tunnel is still down, `no neighbor OCI timers 10 30` under `router bgp 65010`, the two `clear bgp` commands, and turn ECMP off on the DRG table if you kept it from exercise 2 (`--is-ecmp-enabled false`).
+Clean up: `sudo ipsec up oci-tunnel-1` if the tunnel is still down, `no neighbor OCI timers 10 30` under `router bgp 65010`, the two `clear bgp` commands, and turn ECMP off on the DRG table if you kept it from exercise 2 (`--is-ecmp-enabled false`).
 
 ## Azure and AWS equivalents
 

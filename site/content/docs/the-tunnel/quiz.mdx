@@ -80,7 +80,7 @@ Answer every question, then check your answers. Your best result is kept in this
         "Both tunnels go down, because they share one key.",
         "Tunnel 1 fails in IKE_AUTH with `AUTHENTICATION_FAILED`, and tunnel 2 keeps carrying traffic.",
         "Tunnel 1 comes up, but BGP fails.",
-        "Nothing until the IPSec SA lifetime of 8 hours expires.",
+        "Nothing until the IKE SA lifetime of 8 hours expires.",
       ],
       answer: 1,
       explanation: "Each tunnel has its own key. The error shows in pluto's output and in `journalctl -u ipsec`, and `curl http://10.0.1.100` still works through tunnel 2.",

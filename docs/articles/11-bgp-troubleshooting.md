@@ -69,14 +69,19 @@ Ask these in order, on both routers. Stop at the first question whose answer is 
 
 Two tools help at every step:
 
-- **The logs.** With `bgp log-neighbor-changes` on, bgpd logs every session change with its reason. [Part 9](09-frr-logs-grafana-cloud.md) puts the logs of both VMs in one place.
+- **The logs.** With `bgp log-neighbor-changes` on, bgpd logs every session change with its reason. [FRR logs in Grafana Cloud](09-frr-logs-grafana-cloud.md) (optional) puts the logs of both VMs in one place.
 - **The wire.** `sudo tcpdump -ni any tcp port 179` shows whether TCP packets leave and arrive ([part 3](03-bgp-sessions-and-policy.md), exercise 4).
 
 ## Exercises
 
 Each exercise breaks the session between the cpe and router-1 in one layer. Do the break as written, then find the cause with the five questions *before* you read the solution. Run FRR commands with `sudo vtysh`. The expected outputs come from the configs, RFC 4271 and FRR's source code (FRR 8.4); they have not been captured from a live run yet.
 
-Turn on `bgp log-neighbor-changes` on both VMs first ([part 9](09-frr-logs-grafana-cloud.md), exercise 1): it makes every exercise easier.
+Turn on `bgp log-neighbor-changes` on both VMs first — it makes every exercise easier (and if you set up Grafana Cloud in [FRR logs in Grafana Cloud](09-frr-logs-grafana-cloud.md), those messages appear there too):
+
+```bash
+sudo vtysh -c "conf t" -c "router bgp 65010" -c "bgp log-neighbor-changes"    # on the cpe
+sudo vtysh -c "conf t" -c "router bgp 65020" -c "bgp log-neighbor-changes"    # on router-1
+```
 
 ### Exercise 1: Idle
 

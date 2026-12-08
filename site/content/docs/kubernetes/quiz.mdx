@@ -17,7 +17,7 @@ Answer every question, then check your answers. Your best result is kept in this
         "The ClusterIP of the Service.",
       ],
       answer: 2,
-      explanation: "The proxy DNATs to the ClusterIP and masquerades the source. Like the public LB in module 4, the app never sees the real client.",
+      explanation: "The proxy DNATs to the ClusterIP and masquerades the source. Like the public LB in module 4, the app never sees the real client IP in `RemoteAddr` (the public LB only passes it in `X-Real-IP` and `X-Forwarded-For` headers).",
     },
     {
       question: "A pod in kind has to reach the NLB at 10.0.1.100. Why does the egress ProxyClass need `acceptRoutes: true`?",

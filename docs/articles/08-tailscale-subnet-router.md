@@ -213,9 +213,10 @@ Clean up, in this order, so the laptop keeps its access the whole time:
 
 2. Stop the ping on the laptop and start it again. NAT rules only apply to the first packet of a connection, and a running ping keeps its un-NATed conntrack entry alive, so the new rule never matches it. `sudo conntrack -D -s 100.64.0.0/10` (package `conntrack`) clears the old entries too.
 
-3. On your machine, revert the hub and reset the cpe's FRR:
+3. On your machine, check `git diff network.tf` first. If `network.tf` contains only the two Tailscale blocks from this exercise, revert the file; if you kept earlier changes (such as `drg_ingress` from part 6), remove only those two blocks by hand instead of running `git checkout -- network.tf`. Then reset the cpe's FRR:
 
    ```bash
+   git diff network.tf
    git checkout -- network.tf
    terraform apply -replace='terraform_data.cpe_config'
    ```
