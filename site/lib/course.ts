@@ -21,6 +21,7 @@ export type ModuleInfo = {
   published: boolean;
   url: string;
   quizId: string;
+  quizUrl: string;
   lessons: LessonInfo[];
 };
 
@@ -34,6 +35,7 @@ export function getModules(): ModuleInfo[] {
     published: module.published,
     url: `/docs/${module.slug}`,
     quizId: module.slug,
+    quizUrl: `/docs/${module.slug}/quiz`,
     lessons: module.lessons.map((lesson) => {
       const page = module.published ? source.getPage([module.slug, lesson.slug]) : undefined;
       return {

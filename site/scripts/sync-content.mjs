@@ -1,7 +1,7 @@
 // Turns the articles in ../docs/articles into course lessons under content/docs.
 // Runs before `next dev` and `next build`. Everything it writes is gitignored:
 //   content/docs/**/*.md and content/docs/**/meta.json, public/diagrams/
-// Hand-written pages (content/docs/index.mdx, content/docs/<module>/index.mdx) are never touched.
+// Hand-written pages (content/docs/index.mdx, content/docs/<module>/index.mdx and quiz.mdx) are never touched.
 import { copyFile, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -211,7 +211,11 @@ for (const module of published) {
         title: `${module.number}. ${module.title}`,
         defaultOpen: true,
         // index.mdx is left out on purpose: the folder itself then links to it.
-        pages: module.lessons.map((l) => l.slug),
+        // The quiz comes last, so the last lesson's "next" link leads to it.
+        pages: [
+          ...module.lessons.map((l) => l.slug),
+          ...((await exists(path.join(dir, 'quiz.mdx'))) ? ['quiz'] : []),
+        ],
       },
       null,
       2,

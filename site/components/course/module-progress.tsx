@@ -5,5 +5,5 @@ import { ModuleChecklist } from './module-checklist';
 export function ModuleProgress({ module }: { module: string }) {
   const info = getModule(module);
   if (!info) throw new Error(`ModuleProgress: unknown module "${module}"`);
-  return <ModuleChecklist lessons={info.lessons} quizId={info.quizId} />;
+  return <ModuleChecklist lessons={info.lessons} quizId={info.quizId} quizUrl={info.quizUrl} />;
 }

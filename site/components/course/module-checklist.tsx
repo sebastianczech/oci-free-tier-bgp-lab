@@ -6,7 +6,15 @@ import type { LessonInfo } from '@/lib/course';
 import { LevelBadge } from './level-badge';
 import { ProgressBar } from './progress-bar';
 
-export function ModuleChecklist({ lessons, quizId }: { lessons: LessonInfo[]; quizId: string }) {
+export function ModuleChecklist({
+  lessons,
+  quizId,
+  quizUrl,
+}: {
+  lessons: LessonInfo[];
+  quizId: string;
+  quizUrl: string;
+}) {
   const progress = useProgress();
   const quiz = progress.quizzes[quizId];
 
@@ -39,9 +47,9 @@ export function ModuleChecklist({ lessons, quizId }: { lessons: LessonInfo[]; qu
         <li className="flex items-center gap-3 py-3">
           <Checkbox checked={quizPassed(quiz)} disabled aria-label="Module quiz passed" />
           <span className="w-5" />
-          <a href="#quiz" className="flex-1 font-medium hover:underline">
+          <Link href={quizUrl} className="flex-1 font-medium hover:underline">
             Module quiz
-          </a>
+          </Link>
           <span className="text-xs text-muted-foreground">
             {quiz ? `${quiz.score}/${quiz.total}` : 'not taken'}
           </span>

@@ -20,7 +20,7 @@ The articles in `../docs/articles` stay the only source of the lesson text. `scr
 - `content/docs/**/meta.json`: the sidebar order;
 - `public/diagrams/`: the PNGs the lessons use.
 
-All of it is gitignored. The course structure lives in `course.config.mjs`: set `published: true` on a module to add it. Each published module needs a hand-written `content/docs/<module>/index.mdx` with `<ModuleProgress module="…" />` and a `<Quiz id="…" questions={[…]} />`.
+All of it is gitignored. The course structure lives in `course.config.mjs`: set `published: true` on a module to add it. Each published module needs a hand-written `content/docs/<module>/index.mdx` with `<ModuleProgress module="…" />`, and a `content/docs/<module>/quiz.mdx` with `<Quiz id="…" questions={[…]} />`. The sync puts the quiz last in the module's sidebar, so it follows the last lesson.
 
 Progress is kept in the browser's `localStorage`: no accounts, no backend.
 

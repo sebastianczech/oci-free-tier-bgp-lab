@@ -1,0 +1,89 @@
+---
+title: Module quiz
+description: Seven questions on the tunnels. You pass with 6 right.
+---
+
+Answer every question, then check your answers. Your best result is kept in this browser.
+
+<Quiz
+  id="the-tunnel"
+  questions={[
+    {
+      question: "The tunnels use `leftsubnet=0.0.0.0/0` and `rightsubnet=0.0.0.0/0`. What decides which traffic goes into tunnel 1?",
+      options: [
+        "The IPSec policy: only traffic between the two subnets.",
+        "The kernel routing table: whatever is routed to `vti1` is encrypted into tunnel 1.",
+        "The DRG, which pulls traffic into the tunnel.",
+        "The security list of the cpe's subnet.",
+      ],
+      answer: 1,
+      explanation: "That is route-based IPSec. Any traffic may enter the tunnel, and routing decides what does; the `mark` ties tunnel 1 to `vti1`.",
+    },
+    {
+      question: "With `vti-routing=no`, who adds the routes into the tunnels?",
+      options: [
+        "Nobody: the lab uses a default route.",
+        "Libreswan, when the tunnel comes up.",
+        "FRR, from BGP, so the routes follow whichever tunnels are up.",
+        "cloud-init, as static routes.",
+      ],
+      answer: 2,
+      explanation: "Libreswan only builds the tunnels. FRR installs the routes it learns over BGP, so a tunnel that goes down takes its routes with it.",
+    },
+    {
+      question: "The cpe has only a private IP, mapped 1:1 to a public IP by OCI. How is Libreswan set up for that?",
+      options: [
+        "`left` is the public IP and NAT-T is turned off.",
+        "`left` is the private IP, `leftid` the public IP, and `encapsulation=yes` forces NAT-T on UDP 4500.",
+        "`left` and `leftid` are both the public IP.",
+        "The tunnel runs over ESP directly, protocol 50.",
+      ],
+      answer: 1,
+      explanation: "IKE starts on UDP 500 and moves to UDP 4500, and ESP travels inside UDP 4500. OCI knows the CPE by its public IP, so that goes into `leftid`.",
+    },
+    {
+      question: "You run `tcpdump -ni ens3` and ping 10.0.1.11 from the cpe. What do you see on `ens3`?",
+      options: [
+        "The ICMP echo requests and replies.",
+        "The ICMP and the BGP keepalives.",
+        "Only UDP 4500 between the cpe and the tunnel headends.",
+        "Nothing, because the ping leaves through the internet gateway.",
+      ],
+      answer: 2,
+      explanation: "`ens3` carries only the encrypted ESP inside UDP 4500. The ICMP and the BGP sessions on TCP 179 show up on `vti1` and `vti2`.",
+    },
+    {
+      question: "Why does the cpe's cloud-init turn off `rp_filter`?",
+      options: [
+        "With two tunnels and ECMP, a reply can come back on the other tunnel, and strict reverse-path filtering would drop it.",
+        "Libreswan does not start with `rp_filter` on.",
+        "To let the cpe forward packets.",
+        "To allow BGP to 169.254.x.x addresses.",
+      ],
+      answer: 0,
+      explanation: "Strict reverse-path filtering drops a packet that arrives on an interface other than the one the route back would use. With traffic over both tunnels, that happens all the time. (`ip_forward` is a separate setting.)",
+    },
+    {
+      question: "Both tunnels are up and ping to 169.254.21.1 works, but the BGP session to it stays in `Active`. What is the cause?",
+      options: [
+        "The pre-shared key is wrong.",
+        "The `InstanceServices` iptables chain rejects TCP to 169.254.0.0/16 from the VM.",
+        "The DRG only accepts BGP on tunnel 2.",
+        "`ebgp-multihop` is missing.",
+      ],
+      answer: 1,
+      explanation: "Oracle's images protect the metadata service at 169.254.169.254 with that rule, and the tunnel peers are 169.254.x.x too. The lab allows output on `vti+` only, so the metadata service stays protected on `ens3`.",
+    },
+    {
+      question: "You break the pre-shared key of tunnel 1 and restart it. What happens?",
+      options: [
+        "Both tunnels go down, because they share one key.",
+        "Tunnel 1 fails in IKE_AUTH with `AUTHENTICATION_FAILED`, and tunnel 2 keeps carrying traffic.",
+        "Tunnel 1 comes up, but BGP fails.",
+        "Nothing until the IPSec SA lifetime of 8 hours expires.",
+      ],
+      answer: 1,
+      explanation: "Each tunnel has its own key. The error shows in pluto's output and in `journalctl -u ipsec`, and `curl http://10.0.1.100` still works through tunnel 2.",
+    },
+  ]}
+/>
